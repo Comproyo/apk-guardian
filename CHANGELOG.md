@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## [0.4.0] - Etapa 4: detección de aplicaciones
+- Administrador de aplicaciones: lista con origen de instalación (Google Play, otra tienda, archivo APK, USB/ADB, desconocido) y nivel de riesgo.
+- Detalle por aplicación: versión, instalador, firma SHA-256, permisos sensibles y acceso a sus ajustes.
+- Clasificación local de riesgo (bajo, medio, alto, sin información) basada en indicios, sin acusar de malware por permisos.
+- Detección de nombres que imitan a apps conocidas y de firmas distintas a la app ya instalada.
+- Análisis de archivos APK elegidos por el usuario: SHA-256, permisos, firma. No se instalan ni ejecutan y no salen del teléfono.
+- Supervisión de instalaciones: revisión al abrir la app, receptor del sistema (con verificación real) y lista de apps que pueden instalar otras apps.
+- Control de Play Store: origen de las apps y guía de controles parentales.
+- Historial con eventos reales de aplicaciones y de acceso.
+- Permiso nuevo: QUERY_ALL_PACKAGES (ver aplicaciones instaladas).
+- Pruebas unitarias del análisis de riesgo, similitud de nombres, PIN y código de emergencia.
+
 ## [0.3.0] - Etapa 3: acceso seguro
 - PIN de administrador de 6 dígitos con teclado propio, confirmación y rechazo de PIN triviales.
 - Verificador: PBKDF2-HMAC-SHA256 con sal + HMAC con clave en Android Keystore. Nunca se guarda el PIN.

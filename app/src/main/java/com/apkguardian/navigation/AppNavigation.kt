@@ -17,17 +17,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.features.authentication.AccessScreen
 import com.apkguardian.features.authentication.EmergencyScreen
 import com.apkguardian.features.authentication.PinChangeScreen
 import com.apkguardian.features.authentication.PinCreateScreen
+import com.apkguardian.features.appmanagement.AppDetailScreen
+import com.apkguardian.features.appmanagement.AppListScreen
 import com.apkguardian.features.dashboard.DashboardScreen
+import com.apkguardian.features.installation.InstallationScreen
+import com.apkguardian.features.playstore.PlayStoreScreen
+import com.apkguardian.features.threats.ThreatsScreen
 import com.apkguardian.features.dashboard.ProtectionStatusScreen
 import com.apkguardian.features.diagnostics.DiagnosticsScreen
 import com.apkguardian.features.history.HistoryScreen
@@ -119,7 +126,7 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
             composable(Routes.MODULES) {
                 ModulesScreen(onOpen = { navController.navigate(it) })
             }
-            composable(Routes.HISTORY) { HistoryScreen() }
+            composable(Routes.HISTORY) { HistoryScreen(auth) }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     prefs = prefs,
@@ -183,6 +190,39 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
                     auth = auth,
                     onBack = { leavePinFlow(Routes.EMERGENCY) },
                     onFinished = { leavePinFlow(Routes.EMERGENCY) },
+                )
+            }
+            composable(Routes.APP_MANAGER) {
+                AppListScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenApp = { navController.navigate("${Routes.APP_DETAIL}/$it") },
+                )
+            }
+            composable(
+                route = "${Routes.APP_DETAIL}/{pkg}",
+                arguments = listOf(navArgument("pkg") { type = NavType.StringType }),
+            ) { entry ->
+                AppDetailScreen(
+                    packageName = entry.arguments?.getString("pkg").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(Routes.INSTALL_BLOCK) {
+                InstallationScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenApp = { navController.navigate("${Routes.APP_DETAIL}/$it") },
+                )
+            }
+            composable(Routes.PLAY_STORE) {
+                PlayStoreScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenApps = { navController.navigate(Routes.APP_MANAGER) },
+                )
+            }
+            composable(Routes.THREATS) {
+                ThreatsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenApps = { navController.navigate(Routes.APP_MANAGER) },
                 )
             }
             Modules.all.filter { !it.implemented }.forEach { module ->

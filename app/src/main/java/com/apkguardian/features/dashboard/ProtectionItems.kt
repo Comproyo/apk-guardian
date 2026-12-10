@@ -24,6 +24,7 @@ data class ProtectionItem(
 fun buildProtectionItems(
     context: Context,
     auth: AuthState,
+    realtimeVerified: Boolean,
     onTogglePin: (Boolean) -> Unit,
 ): List<ProtectionItem> {
     val owner = SystemChecks.isDeviceOwner(context)
@@ -48,12 +49,23 @@ fun buildProtectionItems(
             route = Routes.DIAGNOSTICS,
         ),
         ProtectionItem(
-            "Supervisión de instalaciones", "Se construye en la Etapa 4.",
-            ProtectionStatus.NO_VERIFICADA, Routes.INSTALL_BLOCK,
+            title = "Supervisión de instalaciones",
+            detail = "Se revisa al abrir la app. Aviso en tiempo real: " +
+                if (realtimeVerified) "verificado." else "sin verificar todavía.",
+            status = if (realtimeVerified) ProtectionStatus.ACTIVADA else ProtectionStatus.NO_VERIFICADA,
+            route = Routes.INSTALL_BLOCK,
         ),
         ProtectionItem(
-            "Control de Play Store", "Se construye en la Etapa 4.",
-            ProtectionStatus.NO_VERIFICADA, Routes.PLAY_STORE,
+            title = "Bloqueo de instalaciones",
+            detail = "Requiere Device Owner. Se prepara en la Etapa 5.",
+            status = if (owner) ProtectionStatus.NO_VERIFICADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
+            route = Routes.INSTALL_BLOCK,
+        ),
+        ProtectionItem(
+            title = "Control de Play Store",
+            detail = "Bloquear requiere Device Owner. Hay una guía de controles parentales.",
+            status = if (owner) ProtectionStatus.NO_VERIFICADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
+            route = Routes.PLAY_STORE,
         ),
         ProtectionItem(
             "Protección USB y ADB", "Se construye en la Etapa 6.",

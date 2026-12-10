@@ -202,3 +202,97 @@ fun StatusBadge(status: ProtectionStatus) {
         }
     }
 }
+
+/** Nivel de riesgo: alto = naranja lleno, medio = naranja suave, bajo o sin datos = contorno neutro. */
+@Composable
+fun RiskBadge(level: com.apkguardian.core.apps.RiskLevel) {
+    val scheme = MaterialTheme.colorScheme
+    val container: androidx.compose.ui.graphics.Color
+    val content: androidx.compose.ui.graphics.Color
+    val icon: ImageVector
+    val border: BorderStroke?
+    when (level) {
+        com.apkguardian.core.apps.RiskLevel.ALTO -> {
+            container = scheme.primary; content = scheme.onPrimary
+            icon = Icons.Default.Warning; border = null
+        }
+        com.apkguardian.core.apps.RiskLevel.MEDIO -> {
+            container = scheme.primaryContainer; content = scheme.onPrimaryContainer
+            icon = Icons.Default.Warning; border = null
+        }
+        com.apkguardian.core.apps.RiskLevel.BAJO -> {
+            container = scheme.surface; content = scheme.onSurfaceVariant
+            icon = Icons.Default.CheckCircle; border = BorderStroke(1.dp, scheme.outline)
+        }
+        com.apkguardian.core.apps.RiskLevel.SIN_INFORMACION -> {
+            container = scheme.surface; content = scheme.onSurfaceVariant
+            icon = Icons.Default.Info; border = BorderStroke(1.dp, scheme.outline)
+        }
+    }
+    Surface(shape = RoundedCornerShape(50), color = container, contentColor = content, border = border) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp))
+            Text(level.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** Círculo con la inicial de la aplicación. */
+@Composable
+fun LetterAvatar(text: String, size: Int = 42) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.size(size.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text.trim().take(1).uppercase().ifEmpty { "?" },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+/** Tarjeta con título, explicación y estado de una función. */
+@Composable
+fun StatusCard(title: String, detail: String, status: ProtectionStatus) {
+    GuardianCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            StatusBadge(status)
+        }
+    }
+}
+
+/** Resultado del análisis: nivel, indicios y aviso de que no es un veredicto. */
+@Composable
+fun RiskSummaryCard(assessment: com.apkguardian.core.apps.RiskAssessment) {
+    GuardianCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            RiskBadge(assessment.level)
+            val concerns = assessment.indicators.filter { it.weight > 0 }
+            val notes = assessment.indicators.filter { it.weight == 0 }
+            if (concerns.isNotEmpty()) {
+                Text("Indicios encontrados", style = MaterialTheme.typography.titleSmall)
+                BulletList(concerns.map { it.text })
+            }
+            if (notes.isNotEmpty()) BulletList(notes.map { it.text })
+            Text(
+                "Son indicios, no un veredicto: pedir permisos no convierte a una aplicación en malware.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

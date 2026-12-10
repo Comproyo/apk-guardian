@@ -22,6 +22,14 @@
 4. Si se pierden PIN y código: Ajustes de Android > Aplicaciones > APK Guardian > Almacenamiento > Borrar datos.
    Esto reinicia la app; no afecta fotos, contactos ni otras apps.
 
+## Detección de aplicaciones (Etapa 4)
+- Solo lectura: PackageManager. No se ejecuta ni se modifica ninguna aplicación.
+- El riesgo es una orientación basada en indicios. Una app de una tienda nunca pasa de riesgo medio solo por permisos;
+  una firma distinta a la de la misma app instalada sí sube a riesgo alto.
+- La suplantación de nombres se compara con una lista corta de apps conocidas; es un indicio, no una prueba.
+- El aviso en tiempo real del sistema no está garantizado con la app cerrada. La app lo marca como verificado solo
+  cuando recibe un aviso real, y siempre compara con la última revisión al abrirse.
+
 ## Limitaciones conocidas
 - El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android (requiere Device Owner).
 - Si se reinicia el teléfono y se adelanta el reloj, una espera por intentos fallidos puede acortarse.

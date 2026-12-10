@@ -21,4 +21,5 @@ object Routes {
     const val THREATS = "threats"
     const val WEB = "web_protection"
     const val BACKUP = "backup"
+    const val APP_DETAIL = "app_detail"
 }

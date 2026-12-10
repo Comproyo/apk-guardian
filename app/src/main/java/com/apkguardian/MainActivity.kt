@@ -12,6 +12,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import com.apkguardian.core.apps.AppMonitor
 import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.core.preferences.ThemeMode
 import com.apkguardian.core.security.AuthRepository
@@ -21,6 +23,7 @@ import com.apkguardian.features.authentication.LockGate
 import com.apkguardian.navigation.AppNavigation
 import com.apkguardian.navigation.Routes
 import com.apkguardian.ui.theme.GuardianTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -69,6 +72,14 @@ class MainActivity : ComponentActivity() {
             SessionLock.unlocked = false
         }
         stoppedAt = 0L
+        // Compara las aplicaciones con la última revisión (no muestra nada en pantalla).
+        lifecycleScope.launch {
+            try {
+                AppMonitor.sync(applicationContext, realtime = false)
+            } catch (e: Exception) {
+                // Si falla, se reintenta la próxima vez que se abra la app.
+            }
+        }
     }
 
     private companion object {

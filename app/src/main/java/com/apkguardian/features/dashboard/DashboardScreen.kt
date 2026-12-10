@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.apkguardian.core.compatibility.StatusGroup
+import com.apkguardian.core.events.SecurityEventLog
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.core.security.AuthState
 import com.apkguardian.features.authentication.rememberRequirePinToggle
@@ -47,7 +49,9 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     val authState by auth.state.collectAsState(initial = AuthState())
     val toggle = rememberRequirePinToggle(auth, authState, onNeedCreatePin = { onOpen(Routes.PIN_CREATE) })
-    val items = buildProtectionItems(context, authState, toggle)
+    val log = remember { SecurityEventLog(context) }
+    val lastRealtime: Long? by log.lastRealtime.collectAsState(initial = null)
+    val items = buildProtectionItems(context, authState, lastRealtime != null, toggle)
     val active = items.count { it.status.group == StatusGroup.ACTIVA }
     val limited = items.count { it.status.group == StatusGroup.LIMITADA }
     val inactive = items.count { it.status.group == StatusGroup.INACTIVA }

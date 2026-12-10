@@ -50,55 +50,20 @@ object Modules {
             "Recuperar el acceso si olvidas el PIN.", Icons.Default.Notifications, 3, true,
         ),
         ModuleInfo(
-            Routes.INSTALL_BLOCK, "Bloqueo de instalaciones",
-            "Fuentes de instalación y restricciones disponibles.", Icons.Default.Add, 4, false,
-            willDo = listOf(
-                "Detectar aplicaciones nuevas cuando Android envíe el evento.",
-                "Identificar el instalador de cada aplicación cuando la API lo permita.",
-                "Mostrar el estado real de cada restricción.",
-            ),
-            limits = listOf(
-                "Detectar una instalación no es lo mismo que bloquearla.",
-                "El bloqueo real (DISALLOW_INSTALL_APPS y similares) requiere Device Owner.",
-                "Sin Device Owner, solo se supervisa e informa.",
-            ),
+            Routes.INSTALL_BLOCK, "Supervisión de instalaciones",
+            "Qué se puede supervisar hoy y qué requiere Device Owner.", Icons.Default.Add, 4, true,
         ),
         ModuleInfo(
             Routes.PLAY_STORE, "Control de Play Store",
-            "Instalaciones procedentes de Google Play.", Icons.Default.ShoppingCart, 4, false,
-            willDo = listOf(
-                "Identificar si una aplicación llegó desde Google Play.",
-                "Guiar la configuración de controles parentales de Google Play.",
-                "Comprobar Play Protect cuando exista información accesible.",
-            ),
-            limits = listOf(
-                "Una aplicación normal no puede bloquear las instalaciones de Play Store.",
-                "Los controles de Play Store se configuran dentro de Google Play o con Family Link.",
-            ),
+            "Origen de las apps y guía de controles parentales.", Icons.Default.ShoppingCart, 4, true,
         ),
         ModuleInfo(
             Routes.APP_MANAGER, "Administrador de aplicaciones",
-            "Lista de aplicaciones instaladas y su origen.", Icons.Default.AccountBox, 4, false,
-            willDo = listOf(
-                "Listar aplicaciones con versión, instalador y permisos declarados.",
-                "Marcar aplicaciones como autorizadas o restringidas.",
-            ),
-            limits = listOf(
-                "Ver la lista completa de aplicaciones requiere un permiso especial que se explicará antes de pedirlo.",
-            ),
+            "Aplicaciones instaladas, su origen y su nivel de riesgo.", Icons.Default.AccountBox, 4, true,
         ),
         ModuleInfo(
             Routes.THREATS, "Análisis de amenazas",
-            "Análisis local de aplicaciones y archivos APK.", Icons.Default.Search, 4, false,
-            willDo = listOf(
-                "Calcular SHA-256, leer permisos, versión y firma.",
-                "Clasificar: riesgo bajo, medio, alto o sin información suficiente.",
-                "Analizar APK elegidos por ti, sin ejecutarlos.",
-            ),
-            limits = listOf(
-                "Pedir permisos no convierte a una aplicación en malware.",
-                "Nada se sube a servidores externos sin tu autorización expresa.",
-            ),
+            "Revisa un archivo APK antes de instalarlo.", Icons.Default.Search, 4, true,
         ),
         ModuleInfo(
             Routes.USB_ADB, "Protección USB y ADB",

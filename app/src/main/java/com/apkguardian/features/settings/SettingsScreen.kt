@@ -59,8 +59,8 @@ fun SettingsScreen(
         GuardianCard {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 InfoRow("Versión", appVersion(context))
-                InfoRow("Etapa del proyecto", "3 de 9 (acceso y PIN)")
-                InfoRow("Permisos solicitados", "Ninguno")
+                InfoRow("Etapa del proyecto", "4 de 9 (detección)")
+                InfoRow("Permisos", "Ver aplicaciones instaladas")
             }
         }
     }

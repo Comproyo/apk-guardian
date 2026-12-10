@@ -11,10 +11,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.apkguardian.core.compatibility.ProtectionStatus
+import com.apkguardian.core.events.SecurityEventLog
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.core.security.AuthState
 import com.apkguardian.ui.components.BulletList
@@ -27,7 +29,9 @@ import com.apkguardian.ui.components.StatusBadge
 fun ProtectionStatusScreen(auth: AuthRepository, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     val authState by auth.state.collectAsState(initial = AuthState())
-    val items = buildProtectionItems(context, authState) {}
+    val log = remember { SecurityEventLog(context) }
+    val lastRealtime: Long? by log.lastRealtime.collectAsState(initial = null)
+    val items = buildProtectionItems(context, authState, lastRealtime != null) {}
 
     DetailScaffold("Estado de protección", onBack) {
         items.forEach { item ->

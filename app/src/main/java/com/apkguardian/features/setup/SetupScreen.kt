@@ -163,7 +163,7 @@ private fun StepPermissions() {
     Reveal(0) { Text("Permisos", style = MaterialTheme.typography.headlineSmall) }
     Reveal(1) {
         Text(
-            "Esta versión no solicita ningún permiso. Cada permiso futuro se te explicará antes de pedirlo y podrás rechazarlo.",
+            "Esta versión declara un solo permiso: ver la lista de aplicaciones instaladas. Android lo concede al instalar, sin ventana. Cada permiso futuro se te explicará antes de pedirlo.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -171,12 +171,12 @@ private fun StepPermissions() {
     Reveal(2) {
         GuardianCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionTitle("Permisos previstos (aún no se piden)")
+                SectionTitle("Permisos")
                 BulletList(
                     listOf(
-                        "Notificaciones: avisarte de aplicaciones nuevas o cambios.",
-                        "Lista de aplicaciones instaladas: supervisar qué hay en el teléfono.",
-                        "Servicio de VPN local: solo si activas la protección web.",
+                        "Notificaciones (aún no se piden): avisarte de aplicaciones nuevas.",
+                        "Lista de aplicaciones instaladas (ya declarado): identificar apps nuevas y su origen. La lista no sale del teléfono.",
+                        "Servicio de VPN local (aún no se pide): solo si activas la protección web.",
                     )
                 )
             }
