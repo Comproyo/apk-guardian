@@ -31,5 +31,11 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
 
       # Va al final: si una prueba falla, el APK ya quedó disponible arriba.
-      - name: Pruebas unitarias
-        run: gradle testDebugUnitTest --stacktrace
+      - name: Pruebas unitarias (hasta 3 intentos)
+        run: |
+          for i in 1 2 3; do
+            gradle testDebugUnitTest --stacktrace && exit 0
+            echo "Intento $i fallido. Reintentando en 30 s..."
+            sleep 30
+          done
+          exit 1

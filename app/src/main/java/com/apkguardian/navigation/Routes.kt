@@ -22,4 +22,5 @@ object Routes {
     const val WEB = "web_protection"
     const val BACKUP = "backup"
     const val APP_DETAIL = "app_detail"
+    const val ADMIN = "admin"
 }

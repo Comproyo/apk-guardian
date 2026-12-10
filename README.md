@@ -1,7 +1,7 @@
 # APK Guardian
 Protección Android contra instalaciones no autorizadas, dentro de las capacidades oficiales de Android (sin root, sin restablecer de fábrica).
 
-Estado: **Etapa 4 de 9 – detección de aplicaciones**.
+Estado: **Etapa 5 de 9 – administración avanzada**.
 
 ## Compilar con GitHub Actions
 1. Sube los cambios a la rama `main` (`actualizar.ps1`).
@@ -20,3 +20,6 @@ Sin Device Owner, la app supervisa e informa. El bloqueo real de instalaciones r
 
 ## Pruebas
 Las pruebas unitarias se ejecutan en GitHub Actions (`gradle testDebugUnitTest`) o con `gradle testDebugUnitTest` en local.
+
+## Device Owner
+Ver `docs/DEVICE_OWNER.md`. APK Guardian nunca ejecuta el comando por su cuenta.

@@ -296,3 +296,21 @@ fun RiskSummaryCard(assessment: com.apkguardian.core.apps.RiskAssessment) {
         }
     }
 }
+
+/** Lista numerada para pasos que deben seguirse en orden. */
+@Composable
+fun NumberedList(items: List<String>, start: Int = 1) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.forEachIndexed { index, text ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "${index + start}.",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}

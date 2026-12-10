@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,6 +41,10 @@ object Modules {
         ModuleInfo(
             Routes.DIAGNOSTICS, "Diagnóstico",
             "Datos reales del dispositivo y de la administración.", Icons.Default.Info, 2, true,
+        ),
+        ModuleInfo(
+            Routes.ADMIN, "Administración avanzada",
+            "Device Owner, bloqueos reales y alternativas.", Icons.Default.Settings, 5, true,
         ),
         ModuleInfo(
             Routes.PIN, "PIN y acceso",

@@ -29,6 +29,7 @@ import com.apkguardian.features.authentication.AccessScreen
 import com.apkguardian.features.authentication.EmergencyScreen
 import com.apkguardian.features.authentication.PinChangeScreen
 import com.apkguardian.features.authentication.PinCreateScreen
+import com.apkguardian.features.administration.AdminScreen
 import com.apkguardian.features.appmanagement.AppDetailScreen
 import com.apkguardian.features.appmanagement.AppListScreen
 import com.apkguardian.features.dashboard.DashboardScreen
@@ -211,12 +212,23 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
                 InstallationScreen(
                     onBack = { navController.popBackStack() },
                     onOpenApp = { navController.navigate("${Routes.APP_DETAIL}/$it") },
+                    onOpenAdmin = { navController.navigate(Routes.ADMIN) },
                 )
             }
             composable(Routes.PLAY_STORE) {
                 PlayStoreScreen(
                     onBack = { navController.popBackStack() },
                     onOpenApps = { navController.navigate(Routes.APP_MANAGER) },
+                    onOpenAdmin = { navController.navigate(Routes.ADMIN) },
+                )
+            }
+            composable(Routes.ADMIN) {
+                AdminScreen(
+                    auth = auth,
+                    onBack = { navController.popBackStack() },
+                    onOpenInstallation = { navController.navigate(Routes.INSTALL_BLOCK) },
+                    onOpenPlayStore = { navController.navigate(Routes.PLAY_STORE) },
+                    onCreatePin = { navController.navigate(Routes.PIN_CREATE) },
                 )
             }
             composable(Routes.THREATS) {

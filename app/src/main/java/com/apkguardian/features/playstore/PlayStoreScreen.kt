@@ -1,5 +1,6 @@
 package com.apkguardian.features.playstore
 
+import android.os.UserManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.apps.AppEntry
 import com.apkguardian.core.apps.AppFacts
 import com.apkguardian.core.apps.AppScanner
@@ -34,11 +36,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit) {
+fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit, onOpenAdmin: () -> Unit) {
     val context = LocalContext.current
     var entries by remember { mutableStateOf<List<AppEntry>?>(null) }
     var play by remember { mutableStateOf<AppFacts?>(null) }
-    val isOwner = remember { SystemChecks.isDeviceOwner(context) }
+    val dpc = remember { DevicePolicyController(context) }
+    val blockStatus = remember {
+        when {
+            !dpc.isDeviceOwner() -> ProtectionStatus.REQUIERE_DEVICE_OWNER
+            dpc.hasRestriction(UserManager.DISALLOW_INSTALL_APPS) -> ProtectionStatus.ACTIVADA
+            else -> ProtectionStatus.DESACTIVADA
+        }
+    }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.Default) {
@@ -56,9 +65,12 @@ fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit) {
 
         StatusCard(
             title = "Bloqueo de instalaciones de Play Store",
-            detail = "Requiere Device Owner. Sin él, usa los controles parentales de Google Play que se explican abajo.",
-            status = if (isOwner) ProtectionStatus.NO_VERIFICADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
+            detail = "Requiere Device Owner (bloqueo «todas las instalaciones»). Sin él, usa los controles parentales de Google Play que se explican abajo.",
+            status = blockStatus,
         )
+        OutlinedButton(onClick = onOpenAdmin, modifier = Modifier.fillMaxWidth()) {
+            Text("Abrir administración avanzada")
+        }
         StatusCard(
             title = "Google Play Protect",
             detail = "Android no entrega a las apps el estado de Play Protect. Compruébalo en Play Store > tu perfil > Play Protect.",

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.compatibility.DeviceInfo
 import com.apkguardian.core.compatibility.SystemChecks
 import com.apkguardian.ui.components.DetailScaffold
@@ -61,6 +62,10 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
                 InfoRow(
                     "Device Owner",
                     yesNo(remember(refresh) { SystemChecks.isDeviceOwner(context) }, "Activo", "No activo"),
+                )
+                InfoRow(
+                    "Administrador de dispositivo (esta app)",
+                    yesNo(remember(refresh) { DevicePolicyController(context).isAdminActive() }, "Activo", "No activo"),
                 )
             }
         }

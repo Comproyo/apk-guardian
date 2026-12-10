@@ -30,6 +30,12 @@
 - El aviso en tiempo real del sistema no está garantizado con la app cerrada. La app lo marca como verificado solo
   cuando recibe un aviso real, y siempre compara con la última revisión al abrirse.
 
+## Administración (Etapa 5)
+- Device Owner solo se activa con un comando que ejecuta el propietario desde una computadora. La app no lo ejecuta ni usa métodos no oficiales.
+- Cada bloqueo se confirma leyendo el estado real del sistema; si Android lo rechaza, la app muestra el estado verdadero.
+- Desactivar un bloqueo o liberar la administración exige el PIN. Sin PIN, los interruptores quedan deshabilitados.
+- El administrador de dispositivo básico es un obstáculo: puede desactivarse desde Ajustes, y cada intento queda en el historial.
+
 ## Limitaciones conocidas
 - El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android (requiere Device Owner).
 - Si se reinicia el teléfono y se adelanta el reloj, una espera por intentos fallidos puede acortarse.

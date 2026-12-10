@@ -2,6 +2,7 @@ package com.apkguardian.features.installation
 
 import android.content.Context
 import android.content.Intent
+import android.os.UserManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.apps.AppEntry
 import com.apkguardian.core.apps.AppMonitor
 import com.apkguardian.core.apps.AppScanner
@@ -45,7 +47,7 @@ private const val INSTALL_PERMISSION = "android.permission.REQUEST_INSTALL_PACKA
 private const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
 
 @Composable
-fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
+fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit, onOpenAdmin: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val log = remember { SecurityEventLog(context) }
@@ -53,7 +55,16 @@ fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
     var entries by remember { mutableStateOf<List<AppEntry>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    val isOwner = remember { SystemChecks.isDeviceOwner(context) }
+    val dpc = remember { DevicePolicyController(context) }
+    val blockStatus = remember {
+        when {
+            !dpc.isDeviceOwner() -> ProtectionStatus.REQUIERE_DEVICE_OWNER
+            dpc.hasRestriction(UserManager.DISALLOW_INSTALL_APPS) ||
+                dpc.hasRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES) ||
+                dpc.hasRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY) -> ProtectionStatus.ACTIVADA
+            else -> ProtectionStatus.DESACTIVADA
+        }
+    }
     val usb = remember { SystemChecks.isUsbDebuggingEnabled(context) }
     val formatter = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
 
@@ -70,9 +81,12 @@ fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
 
         StatusCard(
             title = "Bloqueo real de instalaciones",
-            detail = "Solo es posible con Device Owner. Se prepara en la Etapa 5; hoy la app supervisa e informa.",
-            status = if (isOwner) ProtectionStatus.NO_VERIFICADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
+            detail = "Solo es posible con Device Owner. Se configura en Administración avanzada.",
+            status = blockStatus,
         )
+        OutlinedButton(onClick = onOpenAdmin, modifier = Modifier.fillMaxWidth()) {
+            Text("Abrir administración avanzada")
+        }
         StatusCard(
             title = "Revisión al abrir la app",
             detail = "Compara las aplicaciones con la última revisión y registra las nuevas en el historial.",

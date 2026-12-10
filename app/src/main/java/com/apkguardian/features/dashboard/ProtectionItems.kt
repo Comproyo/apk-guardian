@@ -1,8 +1,9 @@
 package com.apkguardian.features.dashboard
 
 import android.content.Context
+import android.os.UserManager
+import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.compatibility.ProtectionStatus
-import com.apkguardian.core.compatibility.SystemChecks
 import com.apkguardian.core.security.AuthState
 import com.apkguardian.navigation.Routes
 
@@ -18,8 +19,9 @@ data class ProtectionItem(
 )
 
 /**
- * Solo se marca algo como ACTIVADA si se verifica de verdad.
- * Solo los módulos ya construidos tienen interruptor; el resto indica su etapa.
+ * Solo se marca algo como ACTIVADA si Android lo confirma. Los módulos aún sin construir figuran
+ * como NO VERIFICADA. Solo el PIN tiene interruptor aquí; los bloqueos del sistema se manejan
+ * en Administración avanzada porque desactivarlos exige el PIN y una confirmación.
  */
 fun buildProtectionItems(
     context: Context,
@@ -27,8 +29,18 @@ fun buildProtectionItems(
     realtimeVerified: Boolean,
     onTogglePin: (Boolean) -> Unit,
 ): List<ProtectionItem> {
-    val owner = SystemChecks.isDeviceOwner(context)
+    val dp = DevicePolicyController(context)
+    val owner = dp.isDeviceOwner()
+    val adminActive = dp.isAdminActive()
     val pinActive = auth.hasPin && auth.requireOnOpen
+    val installRestricted = owner && (
+        dp.hasRestriction(UserManager.DISALLOW_INSTALL_APPS) ||
+            dp.hasRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES) ||
+            dp.hasRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY)
+        )
+    val playRestricted = owner && dp.hasRestriction(UserManager.DISALLOW_INSTALL_APPS)
+    val uninstallStrong = owner && dp.isUninstallProtected()
+
     return listOf(
         ProtectionItem(
             title = "PIN de administrador",
@@ -44,9 +56,9 @@ fun buildProtectionItems(
         ProtectionItem(
             title = "Administración avanzada (Device Owner)",
             detail = if (owner) "APK Guardian es propietario del dispositivo."
-            else "Necesaria para el bloqueo real de instalaciones. No se puede activar con un interruptor.",
+            else "No está activa. Abre para ver la guía y las alternativas.",
             status = if (owner) ProtectionStatus.ACTIVADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
-            route = Routes.DIAGNOSTICS,
+            route = Routes.ADMIN,
         ),
         ProtectionItem(
             title = "Supervisión de instalaciones",
@@ -57,14 +69,40 @@ fun buildProtectionItems(
         ),
         ProtectionItem(
             title = "Bloqueo de instalaciones",
-            detail = "Requiere Device Owner. Se prepara en la Etapa 5.",
-            status = if (owner) ProtectionStatus.NO_VERIFICADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
-            route = Routes.INSTALL_BLOCK,
+            detail = when {
+                !owner -> "Requiere Device Owner."
+                installRestricted -> "Hay un bloqueo de instalaciones activo."
+                else -> "Device Owner activo, pero ningún bloqueo encendido."
+            },
+            status = when {
+                !owner -> ProtectionStatus.REQUIERE_DEVICE_OWNER
+                installRestricted -> ProtectionStatus.ACTIVADA
+                else -> ProtectionStatus.DESACTIVADA
+            },
+            route = Routes.ADMIN,
+        ),
+        ProtectionItem(
+            title = "Protección contra desinstalación",
+            detail = when {
+                uninstallStrong -> "Nivel fuerte: Android impide desinstalar APK Guardian."
+                adminActive -> "Nivel básico: para desinstalar hay que desactivar antes el administrador."
+                else -> "Sin protección. Actívala en Administración avanzada."
+            },
+            status = if (uninstallStrong || adminActive) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
+            route = Routes.ADMIN,
         ),
         ProtectionItem(
             title = "Control de Play Store",
-            detail = "Bloquear requiere Device Owner. Hay una guía de controles parentales.",
-            status = if (owner) ProtectionStatus.NO_VERIFICADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
+            detail = when {
+                !owner -> "Bloquear requiere Device Owner. Hay una guía de controles parentales."
+                playRestricted -> "Las instalaciones están bloqueadas, incluida Google Play."
+                else -> "Device Owner activo, pero Google Play no está bloqueada."
+            },
+            status = when {
+                !owner -> ProtectionStatus.REQUIERE_DEVICE_OWNER
+                playRestricted -> ProtectionStatus.ACTIVADA
+                else -> ProtectionStatus.DESACTIVADA
+            },
             route = Routes.PLAY_STORE,
         ),
         ProtectionItem(

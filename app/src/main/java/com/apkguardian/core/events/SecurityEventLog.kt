@@ -22,6 +22,10 @@ enum class SecurityEventType(val label: String) {
     APP_ACTUALIZADA("Aplicación actualizada"),
     APP_ELIMINADA("Aplicación eliminada"),
     BASE_INICIAL("Primer registro de aplicaciones"),
+    ADMIN_ACTIVADO("Administrador de dispositivo activado"),
+    ADMIN_DESACTIVACION_SOLICITADA("Intento de desactivar el administrador"),
+    ADMIN_DESACTIVADO("Administrador de dispositivo desactivado"),
+    RESTRICCION_CAMBIADA("Restricción del sistema modificada"),
 }
 
 data class SecurityEvent(

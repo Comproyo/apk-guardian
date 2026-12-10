@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## [0.5.0] - Etapa 5: administración avanzada
+- Pantalla «Administración avanzada»: opción 1 (Device Owner) con revisión de requisitos, guía y comando para copiar.
+- Opción 2 (administrador de dispositivo, instalaciones y Google Play): aparece sola solo cuando Device Owner no está activo.
+- Con Device Owner activo: bloqueos reales con DevicePolicyManager (instalaciones, archivos APK, desinstalaciones,
+  forzar detención) y protección de APK Guardian contra desinstalación. Cada interruptor muestra el estado que informa Android.
+- Desactivar un bloqueo exige el PIN. Botón «Liberar administración avanzada» como salida.
+- Cambios de administración y de bloqueos quedan en el historial.
+- Panel actualizado con estados reales de bloqueo de instalaciones, desinstalación y Play Store.
+- Corrección del flujo de GitHub: espejo de Maven Central y reintentos de las pruebas (error 429).
+
 ## [0.4.0] - Etapa 4: detección de aplicaciones
 - Administrador de aplicaciones: lista con origen de instalación (Google Play, otra tienda, archivo APK, USB/ADB, desconocido) y nivel de riesgo.
 - Detalle por aplicación: versión, instalador, firma SHA-256, permisos sensibles y acceso a sus ajustes.

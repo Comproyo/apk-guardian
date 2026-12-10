@@ -37,5 +37,21 @@
                 <data android:scheme="package" />
             </intent-filter>
         </receiver>
+
+        <!--
+            Componente de administración. Sirve para Device Owner (lo activas tú por ADB) o para el
+            administrador de dispositivo básico, que obliga a desactivarlo antes de desinstalar la app.
+        -->
+        <receiver
+            android:name=".admin.AdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
