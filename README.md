@@ -1,16 +1,19 @@
 # APK Guardian
-Protección Android contra instalaciones no autorizadas, dentro de las capacidades oficiales de Android (sin root, sin factory reset).
+Protección Android contra instalaciones no autorizadas, dentro de las capacidades oficiales de Android (sin root, sin restablecer de fábrica).
 
-Estado: **Etapa 1 – base del proyecto**.
+Estado: **Etapa 2 de 9 – interfaz**.
 
 ## Compilar con GitHub Actions
-1. Sube este proyecto a un repositorio de GitHub (rama `main`).
-2. Pestaña **Actions** > **Android Build** > abre la última ejecución.
+1. Sube los cambios a la rama `main` (`actualizar.ps1`).
+2. Pestaña **Actions** > **Android Build** > última ejecución.
 3. En **Artifacts** descarga `apk-guardian-debug` y descomprime el ZIP.
-4. Copia `app-debug.apk` al teléfono e instálalo (permite "instalar apps desconocidas" para el navegador o gestor de archivos que uses).
+4. Instala `app-debug.apk` sobre la versión anterior (mismo identificador, se conservan los datos).
 
 ## Compilar localmente
-Android Studio (Ladybug o superior), JDK 17, abrir la carpeta y ejecutar `Run`, o `gradle assembleDebug`.
+Android Studio, JDK 17, abrir la carpeta y ejecutar, o `gradle assembleDebug`.
 
 ## Permisos
-Etapa 1: ninguno.
+Etapa 2: ninguno.
+
+## Alcance honesto
+Sin Device Owner, la app supervisa e informa. El bloqueo real de instalaciones requiere Device Owner y no se simula.

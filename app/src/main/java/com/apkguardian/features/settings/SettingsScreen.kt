@@ -1,0 +1,89 @@
+package com.apkguardian.features.settings
+
+import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.apkguardian.core.preferences.AppPreferences
+import com.apkguardian.core.preferences.ThemeMode
+import com.apkguardian.ui.components.GuardianCard
+import com.apkguardian.ui.components.InfoRow
+import com.apkguardian.ui.components.SectionTitle
+import com.apkguardian.ui.components.TabScreen
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(
+    prefs: AppPreferences,
+    onOpenDiagnostics: () -> Unit,
+    onRepeatSetup: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val mode by prefs.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+
+    TabScreen("Configuración") {
+        SectionTitle("Apariencia")
+        GuardianCard {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                ThemeOption("Según el sistema", ThemeMode.SYSTEM, mode) { scope.launch { prefs.setThemeMode(it) } }
+                ThemeOption("Claro", ThemeMode.LIGHT, mode) { scope.launch { prefs.setThemeMode(it) } }
+                ThemeOption("Oscuro", ThemeMode.DARK, mode) { scope.launch { prefs.setThemeMode(it) } }
+            }
+        }
+
+        SectionTitle("Dispositivo")
+        OutlinedButton(onClick = onOpenDiagnostics, modifier = Modifier.fillMaxWidth()) {
+            Text("Abrir diagnóstico")
+        }
+        OutlinedButton(onClick = onRepeatSetup, modifier = Modifier.fillMaxWidth()) {
+            Text("Repetir configuración inicial")
+        }
+
+        SectionTitle("Acerca de")
+        GuardianCard {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                InfoRow("Versión", appVersion(context))
+                InfoRow("Etapa del proyecto", "2 de 9 (interfaz)")
+                InfoRow("Permisos solicitados", "Ninguno")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeOption(label: String, option: ThemeMode, selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onSelect(option) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(selected = selected == option, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun appVersion(context: Context): String = try {
+    context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "desconocida"
+} catch (e: Exception) {
+    "desconocida"
+}

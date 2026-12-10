@@ -1,0 +1,63 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.apkguardian.features.dashboard
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.apkguardian.core.compatibility.ProtectionStatus
+import com.apkguardian.ui.components.BulletList
+import com.apkguardian.ui.components.DetailScaffold
+import com.apkguardian.ui.components.GuardianCard
+import com.apkguardian.ui.components.SectionTitle
+import com.apkguardian.ui.components.StatusBadge
+
+@Composable
+fun ProtectionStatusScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
+    val context = LocalContext.current
+    val items = remember { buildProtectionItems(context) }
+
+    DetailScaffold("Estado de protección", onBack) {
+        items.forEach { item ->
+            GuardianCard(onClick = { onOpen(item.route) }) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(item.title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        item.detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    StatusBadge(item.status)
+                }
+            }
+        }
+        SectionTitle("Significado de los estados")
+        GuardianCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Legend(ProtectionStatus.ACTIVADA, "Verificada y funcionando.")
+                Legend(ProtectionStatus.REQUIERE_DEVICE_OWNER, "Android solo la permite con administración avanzada.")
+                Legend(ProtectionStatus.REQUIERE_AUTORIZACION, "Falta un permiso que debes conceder.")
+                Legend(ProtectionStatus.LIMITADA_FABRICANTE, "El fabricante restringe su funcionamiento.")
+                Legend(ProtectionStatus.NO_VERIFICADA, "Aún no hay forma de comprobarla.")
+                Legend(ProtectionStatus.DESACTIVADA, "Existe, pero está apagada.")
+                Legend(ProtectionStatus.NO_DISPONIBLE, "Este dispositivo no la ofrece.")
+            }
+        }
+    }
+}
+
+@Composable
+private fun Legend(status: ProtectionStatus, text: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        StatusBadge(status)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}

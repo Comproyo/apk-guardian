@@ -1,0 +1,137 @@
+package com.apkguardian.navigation
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.apkguardian.core.preferences.AppPreferences
+import com.apkguardian.features.dashboard.DashboardScreen
+import com.apkguardian.features.dashboard.ProtectionStatusScreen
+import com.apkguardian.features.diagnostics.DiagnosticsScreen
+import com.apkguardian.features.history.HistoryScreen
+import com.apkguardian.features.modules.Modules
+import com.apkguardian.features.modules.ModulesScreen
+import com.apkguardian.features.placeholder.ModuleInfoScreen
+import com.apkguardian.features.settings.SettingsScreen
+import com.apkguardian.features.setup.SetupScreen
+import com.apkguardian.features.welcome.WelcomeScreen
+import kotlinx.coroutines.launch
+
+private data class TabItem(val route: String, val label: String, val icon: ImageVector)
+
+private val tabs = listOf(
+    TabItem(Routes.DASHBOARD, "Panel", Icons.Default.Home),
+    TabItem(Routes.MODULES, "Módulos", Icons.Default.List),
+    TabItem(Routes.HISTORY, "Historial", Icons.Default.DateRange),
+    TabItem(Routes.SETTINGS, "Ajustes", Icons.Default.Settings),
+)
+
+@Composable
+fun AppNavigation(prefs: AppPreferences, startDestination: String) {
+    val navController = rememberNavController()
+    val scope = rememberCoroutineScope()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute: String? = backStackEntry?.destination?.route
+    val showBottomBar = tabs.any { it.route == currentRoute }
+
+    fun openTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(Routes.DASHBOARD) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = currentRoute == tab.route,
+                            onClick = { openTab(tab.route) },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(tab.label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable(Routes.WELCOME) {
+                WelcomeScreen(onStart = { navController.navigate(Routes.SETUP) })
+            }
+            composable(Routes.SETUP) {
+                SetupScreen(
+                    onBack = { navController.popBackStack() },
+                    onFinish = {
+                        scope.launch {
+                            prefs.setSetupDone(true)
+                            navController.navigate(Routes.DASHBOARD) {
+                                popUpTo(Routes.WELCOME) { inclusive = true }
+                            }
+                        }
+                    },
+                )
+            }
+            composable(Routes.DASHBOARD) {
+                DashboardScreen(onOpen = { navController.navigate(it) })
+            }
+            composable(Routes.MODULES) {
+                ModulesScreen(onOpen = { navController.navigate(it) })
+            }
+            composable(Routes.HISTORY) { HistoryScreen() }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    prefs = prefs,
+                    onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
+                    onRepeatSetup = {
+                        scope.launch {
+                            prefs.setSetupDone(false)
+                            navController.navigate(Routes.WELCOME) {
+                                popUpTo(Routes.DASHBOARD) { inclusive = true }
+                            }
+                        }
+                    },
+                )
+            }
+            composable(Routes.PROTECTION_STATUS) {
+                ProtectionStatusScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpen = { navController.navigate(it) },
+                )
+            }
+            composable(Routes.DIAGNOSTICS) {
+                DiagnosticsScreen(onBack = { navController.popBackStack() })
+            }
+            Modules.all.filter { !it.implemented }.forEach { module ->
+                composable(module.route) {
+                    ModuleInfoScreen(module = module, onBack = { navController.popBackStack() })
+                }
+            }
+        }
+    }
+}
