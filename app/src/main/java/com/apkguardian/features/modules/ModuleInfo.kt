@@ -42,29 +42,12 @@ object Modules {
             "Datos reales del dispositivo y de la administración.", Icons.Default.Info, 2, true,
         ),
         ModuleInfo(
-            Routes.PIN, "PIN de administrador",
-            "Acceso protegido a la configuración.", Icons.Default.Lock, 3, false,
-            willDo = listOf(
-                "Crear y confirmar un PIN de administrador.",
-                "Código de emergencia independiente, definido por el propietario.",
-                "Espera progresiva tras intentos fallidos.",
-                "Verificadores guardados con Android Keystore, nunca en texto plano.",
-            ),
-            limits = listOf(
-                "Un PIN interno protege esta aplicación, pero no impide desinstalarla desde Ajustes del sistema.",
-                "No existen códigos universales ni puertas traseras.",
-            ),
+            Routes.PIN, "PIN y acceso",
+            "PIN de administrador y registro de accesos.", Icons.Default.Lock, 3, true,
         ),
         ModuleInfo(
-            Routes.EMERGENCY, "Recuperación de emergencia",
-            "Recuperar el acceso con el código del propietario.", Icons.Default.Notifications, 3, false,
-            willDo = listOf(
-                "Recuperar el acceso con el código de emergencia que tú definas.",
-                "Registrar los intentos de recuperación en el historial.",
-            ),
-            limits = listOf(
-                "Si pierdes PIN y código de emergencia, la recuperación puede requerir borrar los datos de la aplicación.",
-            ),
+            Routes.EMERGENCY, "Código de emergencia",
+            "Recuperar el acceso si olvidas el PIN.", Icons.Default.Notifications, 3, true,
         ),
         ModuleInfo(
             Routes.INSTALL_BLOCK, "Bloqueo de instalaciones",

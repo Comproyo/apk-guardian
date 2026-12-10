@@ -10,6 +10,8 @@ object Routes {
     const val PROTECTION_STATUS = "protection_status"
     const val DIAGNOSTICS = "diagnostics"
     const val PIN = "pin"
+    const val PIN_CREATE = "pin_create"
+    const val PIN_CHANGE = "pin_change"
     const val EMERGENCY = "emergency"
     const val INSTALL_BLOCK = "install_block"
     const val PLAY_STORE = "play_store"

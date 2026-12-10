@@ -9,11 +9,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.apkguardian.core.compatibility.ProtectionStatus
+import com.apkguardian.core.security.AuthRepository
+import com.apkguardian.core.security.AuthState
 import com.apkguardian.ui.components.BulletList
 import com.apkguardian.ui.components.DetailScaffold
 import com.apkguardian.ui.components.GuardianCard
@@ -21,9 +24,10 @@ import com.apkguardian.ui.components.SectionTitle
 import com.apkguardian.ui.components.StatusBadge
 
 @Composable
-fun ProtectionStatusScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun ProtectionStatusScreen(auth: AuthRepository, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val context = LocalContext.current
-    val items = remember { buildProtectionItems(context) }
+    val authState by auth.state.collectAsState(initial = AuthState())
+    val items = buildProtectionItems(context, authState) {}
 
     DetailScaffold("Estado de protección", onBack) {
         items.forEach { item ->

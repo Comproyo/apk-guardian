@@ -20,9 +20,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -30,22 +32,28 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.apkguardian.core.compatibility.StatusGroup
+import com.apkguardian.core.security.AuthRepository
+import com.apkguardian.core.security.AuthState
+import com.apkguardian.features.authentication.rememberRequirePinToggle
 import com.apkguardian.navigation.Routes
 import com.apkguardian.ui.components.GuardianCard
+import com.apkguardian.ui.components.Reveal
 import com.apkguardian.ui.components.SectionTitle
 import com.apkguardian.ui.components.StatusBadge
 import com.apkguardian.ui.components.TabScreen
 
 @Composable
-fun DashboardScreen(onOpen: (String) -> Unit) {
+fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
     val context = LocalContext.current
-    val items = remember { buildProtectionItems(context) }
+    val authState by auth.state.collectAsState(initial = AuthState())
+    val toggle = rememberRequirePinToggle(auth, authState, onNeedCreatePin = { onOpen(Routes.PIN_CREATE) })
+    val items = buildProtectionItems(context, authState, toggle)
     val active = items.count { it.status.group == StatusGroup.ACTIVA }
     val limited = items.count { it.status.group == StatusGroup.LIMITADA }
     val inactive = items.count { it.status.group == StatusGroup.INACTIVA }
 
     TabScreen("Panel principal") {
-        GuardianCard(containerColor = MaterialTheme.colorScheme.primary) {
+        Reveal(0) { GuardianCard(containerColor = MaterialTheme.colorScheme.primary) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(
                     Icons.Default.Lock,
@@ -65,7 +73,7 @@ fun DashboardScreen(onOpen: (String) -> Unit) {
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
             }
-        }
+        } }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Counter(active, "Activas", Icons.Default.CheckCircle, Modifier.weight(1f))
@@ -90,11 +98,15 @@ fun DashboardScreen(onOpen: (String) -> Unit) {
                         Spacer(Modifier.height(4.dp))
                         StatusBadge(item.status)
                     }
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (item.toggle != null) {
+                        Switch(checked = item.toggle.checked, onCheckedChange = item.toggle.onChange)
+                    } else {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

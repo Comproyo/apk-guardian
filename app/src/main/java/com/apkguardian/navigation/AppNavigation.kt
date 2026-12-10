@@ -22,6 +22,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.apkguardian.core.preferences.AppPreferences
+import com.apkguardian.core.security.AuthRepository
+import com.apkguardian.features.authentication.AccessScreen
+import com.apkguardian.features.authentication.EmergencyScreen
+import com.apkguardian.features.authentication.PinChangeScreen
+import com.apkguardian.features.authentication.PinCreateScreen
 import com.apkguardian.features.dashboard.DashboardScreen
 import com.apkguardian.features.dashboard.ProtectionStatusScreen
 import com.apkguardian.features.diagnostics.DiagnosticsScreen
@@ -32,6 +37,7 @@ import com.apkguardian.features.placeholder.ModuleInfoScreen
 import com.apkguardian.features.settings.SettingsScreen
 import com.apkguardian.features.setup.SetupScreen
 import com.apkguardian.features.welcome.WelcomeScreen
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private data class TabItem(val route: String, val label: String, val icon: ImageVector)
@@ -44,7 +50,7 @@ private val tabs = listOf(
 )
 
 @Composable
-fun AppNavigation(prefs: AppPreferences, startDestination: String) {
+fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination: String) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -56,6 +62,15 @@ fun AppNavigation(prefs: AppPreferences, startDestination: String) {
             popUpTo(Routes.DASHBOARD) { saveState = true }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    // Vuelve al centro de PIN si se llegó desde allí; si no, al panel.
+    fun leavePinFlow(current: String) {
+        if (!navController.popBackStack(Routes.PIN, false)) {
+            navController.navigate(Routes.DASHBOARD) {
+                popUpTo(current) { inclusive = true }
+            }
         }
     }
 
@@ -90,7 +105,8 @@ fun AppNavigation(prefs: AppPreferences, startDestination: String) {
                     onFinish = {
                         scope.launch {
                             prefs.setSetupDone(true)
-                            navController.navigate(Routes.DASHBOARD) {
+                            val hasPin = auth.state.first().hasPin
+                            navController.navigate(if (hasPin) Routes.DASHBOARD else Routes.PIN_CREATE) {
                                 popUpTo(Routes.WELCOME) { inclusive = true }
                             }
                         }
@@ -98,7 +114,7 @@ fun AppNavigation(prefs: AppPreferences, startDestination: String) {
                 )
             }
             composable(Routes.DASHBOARD) {
-                DashboardScreen(onOpen = { navController.navigate(it) })
+                DashboardScreen(auth = auth, onOpen = { navController.navigate(it) })
             }
             composable(Routes.MODULES) {
                 ModulesScreen(onOpen = { navController.navigate(it) })
@@ -120,12 +136,54 @@ fun AppNavigation(prefs: AppPreferences, startDestination: String) {
             }
             composable(Routes.PROTECTION_STATUS) {
                 ProtectionStatusScreen(
+                    auth = auth,
                     onBack = { navController.popBackStack() },
                     onOpen = { navController.navigate(it) },
                 )
             }
             composable(Routes.DIAGNOSTICS) {
                 DiagnosticsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.PIN) {
+                AccessScreen(
+                    auth = auth,
+                    onBack = { navController.popBackStack() },
+                    onCreatePin = { navController.navigate(Routes.PIN_CREATE) },
+                    onChangePin = { navController.navigate(Routes.PIN_CHANGE) },
+                    onEmergency = { navController.navigate(Routes.EMERGENCY) },
+                )
+            }
+            composable(Routes.PIN_CREATE) {
+                PinCreateScreen(
+                    auth = auth,
+                    onDone = {
+                        scope.launch {
+                            val hasEmergency = auth.state.first().hasEmergency
+                            if (hasEmergency) {
+                                leavePinFlow(Routes.PIN_CREATE)
+                            } else {
+                                navController.navigate(Routes.EMERGENCY) {
+                                    popUpTo(Routes.PIN_CREATE) { inclusive = true }
+                                }
+                            }
+                        }
+                    },
+                    onSkip = { leavePinFlow(Routes.PIN_CREATE) },
+                )
+            }
+            composable(Routes.PIN_CHANGE) {
+                PinChangeScreen(
+                    auth = auth,
+                    onCancel = { navController.popBackStack() },
+                    onDone = { navController.popBackStack() },
+                )
+            }
+            composable(Routes.EMERGENCY) {
+                EmergencyScreen(
+                    auth = auth,
+                    onBack = { leavePinFlow(Routes.EMERGENCY) },
+                    onFinished = { leavePinFlow(Routes.EMERGENCY) },
+                )
             }
             Modules.all.filter { !it.implemented }.forEach { module ->
                 composable(module.route) {

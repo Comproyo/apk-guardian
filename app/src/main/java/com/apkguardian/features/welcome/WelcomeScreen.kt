@@ -1,5 +1,8 @@
 package com.apkguardian.features.welcome
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,14 +28,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.apkguardian.ui.components.IconBadge
+import com.apkguardian.ui.components.Reveal
 
 @Composable
 fun WelcomeScreen(onStart: () -> Unit) {
+    val scale = remember { Animatable(0.5f) }
+    LaunchedEffect(Unit) {
+        scale.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow))
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -49,7 +60,9 @@ fun WelcomeScreen(onStart: () -> Unit) {
             Surface(
                 shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(84.dp),
+                modifier = Modifier
+                    .size(84.dp)
+                    .graphicsLayer { scaleX = scale.value; scaleY = scale.value },
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Icon(
@@ -61,16 +74,18 @@ fun WelcomeScreen(onStart: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text("APK Guardian", style = MaterialTheme.typography.headlineMedium)
-            Text(
-                "Control de instalaciones y supervisión de seguridad para tu dispositivo Android.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Reveal(1) { Text("APK Guardian", style = MaterialTheme.typography.headlineMedium) }
+            Reveal(2) {
+                Text(
+                    "Control de instalaciones y supervisión de seguridad para tu dispositivo Android.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(Modifier.height(16.dp))
-            Feature(Icons.Default.Search, "Supervisa las aplicaciones instaladas y su origen.")
-            Feature(Icons.Default.CheckCircle, "Muestra el estado real de cada protección, sin indicadores falsos.")
-            Feature(Icons.Default.Info, "Funciona sin root y sin restablecer el teléfono. Tus datos no se tocan.")
+            Reveal(3) { Feature(Icons.Default.Search, "Supervisa las aplicaciones instaladas y su origen.") }
+            Reveal(4) { Feature(Icons.Default.CheckCircle, "Muestra el estado real de cada protección, sin indicadores falsos.") }
+            Reveal(5) { Feature(Icons.Default.Info, "Funciona sin root y sin restablecer el teléfono. Tus datos no se tocan.") }
         }
         Button(
             onClick = onStart,

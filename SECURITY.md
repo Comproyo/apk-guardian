@@ -1,5 +1,28 @@
 # Seguridad
-- No se almacenan claves de firma, keystores ni contraseñas en el repositorio.
+
+## Reglas
+- No se guardan claves de firma, keystores ni contraseñas en el repositorio.
 - No se requiere root, bootloader desbloqueado ni restablecimiento de fábrica.
-- Las protecciones solo se mostrarán como activas cuando se verifiquen realmente.
-- Para reportar una vulnerabilidad, abre un aviso privado en la pestaña Security del repositorio.
+- Una protección solo se muestra como activa cuando se verifica.
+
+## PIN y código de emergencia (Etapa 3)
+- PIN de 6 dígitos. Se rechazan repetidos, secuencias y patrones simples.
+- Almacenamiento: sal aleatoria de 16 bytes, PBKDF2-HMAC-SHA256 (150 000 iteraciones) y HMAC-SHA256 con
+  una clave no exportable de Android Keystore. Los datos copiados fuera del teléfono no sirven para adivinar el PIN.
+- Intentos: tras 5 fallos, espera de 30 s que se duplica en cada fallo (tope 1 h). La espera usa reloj de pared y
+  reloj monotónico; atrasar la hora no la salta mientras no se reinicie el teléfono.
+- Código de emergencia: 16 caracteres aleatorios (unos 79 bits), generado en el dispositivo y mostrado una vez.
+  Tras 3 fallos, espera de 5 min que se duplica (tope 24 h). Es de un solo uso.
+- No existen códigos universales ni puertas traseras.
+
+## Procedimiento de recuperación
+1. Pantalla del PIN > "¿Olvidaste tu PIN?".
+2. Ingresar el código de emergencia y crear un PIN nuevo.
+3. Generar un código de emergencia nuevo (el anterior queda invalidado).
+4. Si se pierden PIN y código: Ajustes de Android > Aplicaciones > APK Guardian > Almacenamiento > Borrar datos.
+   Esto reinicia la app; no afecta fotos, contactos ni otras apps.
+
+## Limitaciones conocidas
+- El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android (requiere Device Owner).
+- Si se reinicia el teléfono y se adelanta el reloj, una espera por intentos fallidos puede acortarse.
+- Para reportar una vulnerabilidad, usa un aviso privado en la pestaña Security del repositorio.

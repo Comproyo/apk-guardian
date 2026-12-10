@@ -13,10 +13,14 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.apkguardian.R
 import com.apkguardian.core.preferences.ThemeMode
 
 // Paleta: naranja quemado + blanco, con neutros cálidos mínimos para texto y bordes.
@@ -79,13 +83,39 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF38322F),
 )
 
-private val GuardianTypography = Typography().let {
-    it.copy(
-        headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp),
-        headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.2).sp),
-        titleLarge = it.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = it.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        titleSmall = it.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+private val Sora = FontFamily(
+    Font(R.font.sora, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.sora, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.sora, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+)
+
+private val Manrope = FontFamily(
+    Font(R.font.manrope, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))),
+    Font(R.font.manrope, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
+    Font(R.font.manrope, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
+    Font(R.font.manrope, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))),
+)
+
+// Títulos en Sora (geométrica, con carácter); texto en Manrope (legible y moderna).
+private val GuardianTypography = Typography().let { base ->
+    fun TextStyle.body() = copy(fontFamily = Manrope)
+    fun TextStyle.head(weight: FontWeight) = copy(fontFamily = Sora, fontWeight = weight)
+    base.copy(
+        displayLarge = base.displayLarge.head(FontWeight.Bold),
+        displayMedium = base.displayMedium.head(FontWeight.Bold),
+        displaySmall = base.displaySmall.head(FontWeight.Bold),
+        headlineLarge = base.headlineLarge.head(FontWeight.Bold),
+        headlineMedium = TextStyle(fontFamily = Sora, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 33.sp, letterSpacing = (-0.4).sp),
+        headlineSmall = TextStyle(fontFamily = Sora, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 28.sp, letterSpacing = (-0.2).sp),
+        titleLarge = base.titleLarge.head(FontWeight.SemiBold),
+        titleMedium = base.titleMedium.head(FontWeight.SemiBold),
+        titleSmall = base.titleSmall.head(FontWeight.SemiBold),
+        bodyLarge = base.bodyLarge.body(),
+        bodyMedium = base.bodyMedium.body(),
+        bodySmall = base.bodySmall.body(),
+        labelLarge = base.labelLarge.body().copy(fontWeight = FontWeight.SemiBold),
+        labelMedium = base.labelMedium.body().copy(fontWeight = FontWeight.SemiBold),
+        labelSmall = base.labelSmall.body().copy(fontWeight = FontWeight.Bold),
     )
 }
 

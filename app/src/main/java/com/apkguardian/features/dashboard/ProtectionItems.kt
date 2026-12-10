@@ -3,32 +3,49 @@ package com.apkguardian.features.dashboard
 import android.content.Context
 import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.compatibility.SystemChecks
+import com.apkguardian.core.security.AuthState
 import com.apkguardian.navigation.Routes
+
+/** Interruptor que realmente activa o desactiva la protección. */
+data class ToggleSpec(val checked: Boolean, val onChange: (Boolean) -> Unit)
 
 data class ProtectionItem(
     val title: String,
     val detail: String,
     val status: ProtectionStatus,
     val route: String,
+    val toggle: ToggleSpec? = null,
 )
 
 /**
- * Etapa 2: solo se marca algo como ACTIVADA si se verifica de verdad.
- * Los módulos aún no construidos figuran como NO VERIFICADA.
+ * Solo se marca algo como ACTIVADA si se verifica de verdad.
+ * Solo los módulos ya construidos tienen interruptor; el resto indica su etapa.
  */
-fun buildProtectionItems(context: Context): List<ProtectionItem> {
+fun buildProtectionItems(
+    context: Context,
+    auth: AuthState,
+    onTogglePin: (Boolean) -> Unit,
+): List<ProtectionItem> {
     val owner = SystemChecks.isDeviceOwner(context)
+    val pinActive = auth.hasPin && auth.requireOnOpen
     return listOf(
+        ProtectionItem(
+            title = "PIN de administrador",
+            detail = when {
+                !auth.hasPin -> "Aún no hay PIN. Actívalo para proteger la app."
+                auth.requireOnOpen -> "Se pide el PIN al abrir la aplicación."
+                else -> "PIN guardado, pero no se pide al abrir."
+            },
+            status = if (pinActive) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
+            route = Routes.PIN,
+            toggle = ToggleSpec(checked = pinActive, onChange = onTogglePin),
+        ),
         ProtectionItem(
             title = "Administración avanzada (Device Owner)",
             detail = if (owner) "APK Guardian es propietario del dispositivo."
-            else "Necesaria para el bloqueo real de instalaciones. No está activa.",
+            else "Necesaria para el bloqueo real de instalaciones. No se puede activar con un interruptor.",
             status = if (owner) ProtectionStatus.ACTIVADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
             route = Routes.DIAGNOSTICS,
-        ),
-        ProtectionItem(
-            "PIN de administrador", "Se construye en la Etapa 3.",
-            ProtectionStatus.NO_VERIFICADA, Routes.PIN,
         ),
         ProtectionItem(
             "Supervisión de instalaciones", "Se construye en la Etapa 4.",

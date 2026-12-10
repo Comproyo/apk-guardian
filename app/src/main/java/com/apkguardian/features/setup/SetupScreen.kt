@@ -1,7 +1,15 @@
 package com.apkguardian.features.setup
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.apkguardian.ui.components.BulletList
 import com.apkguardian.ui.components.GuardianCard
+import com.apkguardian.ui.components.Reveal
 import com.apkguardian.ui.components.SectionTitle
 
 private const val TOTAL_STEPS = 3
@@ -42,6 +51,11 @@ fun SetupScreen(onBack: () -> Unit, onFinish: () -> Unit) {
     BackHandler(enabled = step > 0) { step -= 1 }
 
     val canFinish = understandsLimits && isOwner
+    val progress by animateFloatAsState(
+        targetValue = (step + 1) / TOTAL_STEPS.toFloat(),
+        animationSpec = tween(500),
+        label = "setupProgress",
+    )
 
     Column(
         modifier = Modifier
@@ -50,7 +64,7 @@ fun SetupScreen(onBack: () -> Unit, onFinish: () -> Unit) {
             .padding(24.dp),
     ) {
         LinearProgressIndicator(
-            progress = { (step + 1) / TOTAL_STEPS.toFloat() },
+            progress = { progress },
             modifier = Modifier.fillMaxWidth(),
             trackColor = MaterialTheme.colorScheme.primaryContainer,
         )
@@ -62,21 +76,30 @@ fun SetupScreen(onBack: () -> Unit, onFinish: () -> Unit) {
         )
         Spacer(Modifier.height(12.dp))
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            when (step) {
-                0 -> StepHowItWorks()
-                1 -> StepPermissions()
-                else -> StepConfirm(
-                    understandsLimits = understandsLimits,
-                    onUnderstands = { understandsLimits = it },
-                    isOwner = isOwner,
-                    onOwner = { isOwner = it },
-                )
+        AnimatedContent(
+            targetState = step,
+            modifier = Modifier.weight(1f),
+            transitionSpec = {
+                val forward = targetState > initialState
+                (slideInHorizontally(tween(420)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(420))) togetherWith
+                    (slideOutHorizontally(tween(260)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(180)))
+            },
+            label = "setupStep",
+        ) { current ->
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                when (current) {
+                    0 -> StepHowItWorks()
+                    1 -> StepPermissions()
+                    else -> StepConfirm(
+                        understandsLimits = understandsLimits,
+                        onUnderstands = { understandsLimits = it },
+                        isOwner = isOwner,
+                        onOwner = { isOwner = it },
+                    )
+                }
             }
         }
 
@@ -97,67 +120,79 @@ fun SetupScreen(onBack: () -> Unit, onFinish: () -> Unit) {
 
 @Composable
 private fun StepHowItWorks() {
-    Text("Qué puede y qué no puede hacer", style = MaterialTheme.typography.headlineSmall)
-    Text(
-        "Android no permite que una aplicación normal bloquee por sí sola todas las instalaciones. Por eso APK Guardian separa dos niveles.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    GuardianCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionTitle("Sin Device Owner (disponible ahora)")
-            BulletList(
-                listOf(
-                    "Supervisar aplicaciones instaladas e identificar su origen.",
-                    "Analizar aplicaciones y archivos APK de forma local.",
-                    "Mostrar el estado real de cada protección.",
+    Reveal(0) { Text("Qué puede y qué no puede hacer", style = MaterialTheme.typography.headlineSmall) }
+    Reveal(1) {
+        Text(
+            "Android no permite que una aplicación normal bloquee por sí sola todas las instalaciones. Por eso APK Guardian separa dos niveles.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Reveal(2) {
+        GuardianCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle("Sin Device Owner (disponible ahora)")
+                BulletList(
+                    listOf(
+                        "Proteger la app con PIN y código de emergencia.",
+                        "Supervisar aplicaciones instaladas e identificar su origen.",
+                        "Mostrar el estado real de cada protección.",
+                    )
                 )
-            )
+            }
         }
     }
-    GuardianCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionTitle("Con Device Owner (administración avanzada)")
-            BulletList(
-                listOf(
-                    "Bloqueo real de instalaciones y de desinstalación.",
-                    "Normalmente requiere un aprovisionamiento especial del dispositivo.",
-                    "No se exige en este proyecto ni se activa automáticamente.",
+    Reveal(3) {
+        GuardianCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle("Con Device Owner (administración avanzada)")
+                BulletList(
+                    listOf(
+                        "Bloqueo real de instalaciones y de desinstalación.",
+                        "Normalmente requiere un aprovisionamiento especial del dispositivo.",
+                        "No se exige en este proyecto ni se activa automáticamente.",
+                    )
                 )
-            )
+            }
         }
     }
 }
 
 @Composable
 private fun StepPermissions() {
-    Text("Permisos", style = MaterialTheme.typography.headlineSmall)
-    Text(
-        "Esta versión no solicita ningún permiso. Cada permiso futuro se te explicará antes de pedirlo y podrás rechazarlo.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    GuardianCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionTitle("Permisos previstos (aún no se piden)")
-            BulletList(
-                listOf(
-                    "Notificaciones: avisarte de aplicaciones nuevas o cambios.",
-                    "Lista de aplicaciones instaladas: supervisar qué hay en el teléfono.",
-                    "Servicio de VPN local: solo si activas la protección web.",
+    Reveal(0) { Text("Permisos", style = MaterialTheme.typography.headlineSmall) }
+    Reveal(1) {
+        Text(
+            "Esta versión no solicita ningún permiso. Cada permiso futuro se te explicará antes de pedirlo y podrás rechazarlo.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Reveal(2) {
+        GuardianCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle("Permisos previstos (aún no se piden)")
+                BulletList(
+                    listOf(
+                        "Notificaciones: avisarte de aplicaciones nuevas o cambios.",
+                        "Lista de aplicaciones instaladas: supervisar qué hay en el teléfono.",
+                        "Servicio de VPN local: solo si activas la protección web.",
+                    )
                 )
-            )
+            }
         }
     }
-    GuardianCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionTitle("Privacidad")
-            BulletList(
-                listOf(
-                    "No se sube ningún dato ni APK a servidores externos sin tu autorización expresa.",
-                    "No se usa accesibilidad ni se leen datos de otras aplicaciones.",
+    Reveal(3) {
+        GuardianCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle("Privacidad")
+                BulletList(
+                    listOf(
+                        "No se sube ningún dato ni APK a servidores externos sin tu autorización expresa.",
+                        "No se usa accesibilidad ni se leen datos de otras aplicaciones.",
+                    )
                 )
-            )
+            }
         }
     }
 }
@@ -169,32 +204,46 @@ private fun StepConfirm(
     isOwner: Boolean,
     onOwner: (Boolean) -> Unit,
 ) {
-    Text("Confirmación", style = MaterialTheme.typography.headlineSmall)
-    Text(
-        "Para terminar, confirma estos dos puntos.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    ConfirmRow(
-        checked = understandsLimits,
-        onChange = onUnderstands,
-        text = "Entiendo que una protección solo se mostrará como activa cuando haya sido verificada, y que algunas requieren Device Owner.",
-    )
-    ConfirmRow(
-        checked = isOwner,
-        onChange = onOwner,
-        text = "Soy el propietario o administrador legítimo de este dispositivo.",
-    )
-    Text(
-        "La creación del PIN de administrador llega en la Etapa 3.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Reveal(0) { Text("Confirmación", style = MaterialTheme.typography.headlineSmall) }
+    Reveal(1) {
+        Text(
+            "Para terminar, confirma estos dos puntos.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Reveal(2) {
+        ConfirmRow(
+            checked = understandsLimits,
+            onChange = onUnderstands,
+            text = "Entiendo que una protección solo se mostrará como activa cuando haya sido verificada, y que algunas requieren Device Owner.",
+        )
+    }
+    Reveal(3) {
+        ConfirmRow(
+            checked = isOwner,
+            onChange = onOwner,
+            text = "Soy el propietario o administrador legítimo de este dispositivo.",
+        )
+    }
+    Reveal(4) {
+        Text(
+            "A continuación crearás tu PIN de administrador.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
 private fun ConfirmRow(checked: Boolean, onChange: (Boolean) -> Unit, text: String) {
-    GuardianCard(onClick = { onChange(!checked) }) {
+    val container by animateColorAsState(
+        targetValue = if (checked) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceContainer,
+        animationSpec = tween(250),
+        label = "confirmColor",
+    )
+    GuardianCard(onClick = { onChange(!checked) }, containerColor = container) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
