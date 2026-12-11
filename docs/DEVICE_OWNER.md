@@ -24,7 +24,14 @@ oficial para saltarse esa regla y APK Guardian no usa métodos no oficiales. Qu�
   de nuevo. No se borran fotos ni apps. Antes, revisa que tus contactos estén sincronizados (Samsung y Xiaomi).
 - O **no quitar nada** y usar la opción 2.
 
-También debe haber un único usuario: sin perfil de trabajo, Carpeta segura, segundo espacio ni invitados.
+Android comprueba **primero los usuarios y después las cuentas**:
+- Debe haber un único usuario. En Samsung lo suelen crear Carpeta segura, Messenger doble y Samsung Kids; también un perfil
+  de trabajo o un invitado. Apagar Messenger doble borra los datos de la app duplicada.
+- Cada cuenta debe ser compatible. Cuentan también las de las apps (Google Meet, servicios Samsung, WhatsApp Business, TikTok).
+  Si hay muchas, es lo más práctico usar la opción 2.
+
+Para ver qué bloquea tu teléfono sin cambiar nada: `tools\revisar-telefono.cmd`
+(o `.\tools\activar-device-owner.ps1 -SoloRevisar`).
 
 ## Con Device Owner activo
 - **Protección en un toque:** Apagada, Recomendada (bloquea instalar APK desde archivos y protege APK Guardian; Google Play

@@ -1,6 +1,8 @@
 ﻿# APK Guardian - activar Device Owner desde Windows
-# Hace por ti: encontrar o descargar ADB, comprobar el telefono, avisar de las cuentas
-# y ejecutar el comando oficial de Android. No usa root ni borra datos.
+# Uso normal:      powershell -ExecutionPolicy Bypass -File .\tools\activar-device-owner.ps1
+# Solo diagnostico: powershell -ExecutionPolicy Bypass -File .\tools\activar-device-owner.ps1 -SoloRevisar
+param([switch]$SoloRevisar)
+
 $ErrorActionPreference = "Continue"
 $ProgressPreference = "SilentlyContinue"
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
@@ -18,24 +20,56 @@ function Terminar([int]$codigo) {
     exit $codigo
 }
 
+# Ejecuta adb sin mostrar los errores en rojo de PowerShell y devuelve todo el texto.
+function Ejecutar-Adb([string[]]$argumentos) {
+    $anterior = $ErrorActionPreference
+    $ErrorActionPreference = "SilentlyContinue"
+    $texto = (& $adb @argumentos 2>&1 | Out-String)
+    $ErrorActionPreference = $anterior
+    return $texto
+}
+
 function Nombre-Cuenta([string]$tipo) {
-    if ($tipo -eq "com.google") { return "Google" }
-    if ($tipo -like "com.xiaomi*") { return "Xiaomi" }
-    if ($tipo -eq "com.osp.app.signin") { return "Samsung" }
+    if ($tipo -eq "com.google") { return "cuenta de Google" }
+    if ($tipo -like "com.google.android.apps.tachyon*") { return "Google Meet" }
+    if ($tipo -like "com.xiaomi*") { return "cuenta Xiaomi" }
+    if ($tipo -eq "com.osp.app.signin") { return "cuenta Samsung" }
+    if ($tipo -like "com.samsung*") { return "servicios Samsung" }
     if ($tipo -like "com.motorola*") { return "Motorola" }
     if ($tipo -like "com.huawei*") { return "Huawei" }
     if ($tipo -like "com.oppo*" -or $tipo -like "com.heytap*") { return "Oppo" }
-    if ($tipo -eq "com.whatsapp") { return "WhatsApp" }
+    if ($tipo -like "com.whatsapp*") { return "WhatsApp" }
+    if ($tipo -like "com.zhiliaoapp*") { return "TikTok" }
     if ($tipo -like "com.microsoft*") { return "Microsoft" }
-    return "otra"
+    return "cuenta de una app"
+}
+
+function Pista-Usuario([string]$nombre) {
+    $n = $nombre.ToLower()
+    if ($n -match "secure|segura") {
+        return "Carpeta segura: Ajustes > Seguridad y privacidad > Mas ajustes de seguridad > Carpeta segura > Mas > Ajustes > Desinstalar. Antes mueve fuera lo que quieras conservar."
+    }
+    if ($n -match "dual|doble") {
+        return "Messenger doble: Ajustes > Funciones avanzadas > Messenger doble. Al apagarlo se BORRAN los datos de la app duplicada."
+    }
+    if ($n -match "kids|ninos") {
+        return "Samsung Kids: Ajustes > Bienestar digital y control parental, o desinstala Samsung Kids."
+    }
+    if ($n -match "guest|invitado") {
+        return "Invitado: Ajustes > Administracion general > Usuarios (o Cuentas y copia de seguridad > Usuarios) y elimina el invitado."
+    }
+    if ($n -match "work|trabajo|profile|perfil") {
+        return "Perfil de trabajo: Ajustes > Cuentas > Eliminar perfil de trabajo."
+    }
+    return "Busca en Ajustes > Administracion general o Cuentas y copia de seguridad > Usuarios."
 }
 
 function Obtener-Adb {
     $existente = Get-Command adb -ErrorAction SilentlyContinue
     if ($existente) { return $existente.Source }
     $base = Join-Path $env:LOCALAPPDATA "apk-guardian"
-    $adb = Join-Path $base "platform-tools\adb.exe"
-    if (-not (Test-Path $adb)) {
+    $ruta = Join-Path $base "platform-tools\adb.exe"
+    if (-not (Test-Path $ruta)) {
         Escribir "Descargando las herramientas oficiales de Google (platform-tools)..." "Cyan"
         New-Item -ItemType Directory -Force -Path $base | Out-Null
         $zip = Join-Path $env:TEMP "platform-tools-apkguardian.zip"
@@ -48,7 +82,7 @@ function Obtener-Adb {
         }
         Remove-Item $zip -ErrorAction SilentlyContinue
     }
-    return $adb
+    return $ruta
 }
 
 Escribir "APK Guardian - activar Device Owner" "Cyan"
@@ -56,10 +90,10 @@ Escribir "Este asistente ejecuta el comando oficial de Android. No usa root ni b
 Write-Host ""
 
 $adb = Obtener-Adb
-& $adb start-server 2>&1 | Out-Null
+Ejecutar-Adb @("start-server") | Out-Null
 
 # 1) Telefono conectado y autorizado
-$lineas = @(& $adb devices 2>&1 | ForEach-Object { "$_" })
+$lineas = @((Ejecutar-Adb @("devices")) -split '\r?\n')
 $listos = @($lineas | Where-Object { $_ -match "^\S+\s+device\s*$" })
 $sinAutorizar = @($lineas | Where-Object { $_ -match "^\S+\s+unauthorized\s*$" })
 
@@ -83,36 +117,78 @@ if ($listos.Count -gt 1) {
 Escribir "Telefono detectado." "Green"
 
 # 2) APK Guardian instalada
-$instalados = (& $adb shell pm list packages $paquete 2>&1 | Out-String)
+$instalados = Ejecutar-Adb @("shell", "pm", "list", "packages", $paquete)
 if ($instalados -notmatch ("package:" + [regex]::Escape($paquete) + "\s")) {
     Escribir "APK Guardian no esta instalada en el telefono. Instalala primero." "Yellow"
     Terminar 1
 }
 
 # 3) Ya es Device Owner?
-$estado = (& $adb shell dumpsys device_policy 2>&1 | Out-String)
+$estado = Ejecutar-Adb @("shell", "dumpsys", "device_policy")
 if ($estado -match "Device Owner:[\s\S]{0,300}com\.apkguardian") {
     Escribir "APK Guardian ya es Device Owner. No hay nada que hacer." "Green"
     Terminar 0
 }
 
-# 4) Cuentas del telefono (solo se muestra el tipo, no los nombres)
-$cuentasTxt = (& $adb shell dumpsys account 2>&1 | Out-String)
+# 4) Informe: usuarios y cuentas (Android comprueba primero los usuarios y despues las cuentas)
+Write-Host ""
+Escribir "--- Informe del telefono ---" "Cyan"
+
+$usuariosTxt = Ejecutar-Adb @("shell", "pm", "list", "users")
+$usuarios = @()
+foreach ($m in [regex]::Matches($usuariosTxt, 'UserInfo\{(\d+):([^:\}]*):')) {
+    $usuarios += [pscustomobject]@{ Id = [int]$m.Groups[1].Value; Nombre = $m.Groups[2].Value }
+}
+$extras = @($usuarios | Where-Object { $_.Id -ne 0 })
+
+if ($usuarios.Count -eq 0) {
+    Escribir "Usuarios: no se pudieron leer." "Yellow"
+} elseif ($extras.Count -eq 0) {
+    Escribir "Usuarios: solo el principal. Correcto." "Green"
+} else {
+    Escribir ("Usuarios extra encontrados: " + $extras.Count + "  (Android NO permite Device Owner con ellos)") "Yellow"
+    foreach ($u in $extras) {
+        Escribir ("  - Usuario " + $u.Id + ": " + $u.Nombre) "Yellow"
+        Escribir ("      " + (Pista-Usuario $u.Nombre))
+    }
+}
+
+$cuentasTxt = Ejecutar-Adb @("shell", "dumpsys", "account")
 $tipos = @()
 foreach ($m in [regex]::Matches($cuentasTxt, "Account \{name=[^,]*, type=([^\}]+)\}")) {
     $tipos += $m.Groups[1].Value.Trim()
 }
 $tipos = @($tipos | Sort-Object -Unique)
 
-if ($tipos.Count -gt 0) {
-    Escribir "Cuentas encontradas en el telefono:" "Yellow"
-    foreach ($t in $tipos) { Escribir ("  - " + $t + "  (" + (Nombre-Cuenta $t) + ")") }
-    Escribir "Android suele rechazar Device Owner si hay cuentas, pero se prueba igual:"
-    Escribir "si alguna es compatible, no tendras que quitar nada."
+if ($tipos.Count -eq 0) {
+    Escribir "Cuentas: ninguna. Correcto." "Green"
 } else {
-    Escribir "No hay cuentas en el telefono. Perfecto." "Green"
+    Escribir ("Cuentas encontradas: " + $tipos.Count + "  (Android suele rechazarlas; solo se muestra el tipo)") "Yellow"
+    foreach ($t in $tipos) { Escribir ("  - " + $t + "  (" + (Nombre-Cuenta $t) + ")") }
 }
+
 Write-Host ""
+if ($extras.Count -gt 0) {
+    Escribir "Resultado: hoy Android rechazara Device Owner en este telefono." "Yellow"
+    Escribir "Primero habria que eliminar los usuarios extra de arriba. Despues Android revisara las cuentas."
+    if ($tipos.Count -gt 0) {
+        Escribir "Con tantas cuentas es probable que tambien las rechace. Si no quieres desmontar tu telefono,"
+        Escribir "usa la Opcion 2 de APK Guardian (Modulos > Administracion avanzada): funciona con todo puesto."
+    }
+    Terminar 1
+}
+if ($SoloRevisar) {
+    if ($tipos.Count -gt 0) {
+        Escribir "Resultado: no hay usuarios extra, pero las cuentas probablemente impediran Device Owner." "Yellow"
+    } else {
+        Escribir "Resultado: el telefono parece listo para Device Owner." "Green"
+    }
+    Terminar 0
+}
+
+if ($tipos.Count -gt 0) {
+    Escribir "Se probara igual: si alguna cuenta es compatible, no tendras que quitar nada."
+}
 $respuesta = Read-Host "Escribe SI para activar Device Owner"
 if ($respuesta -notmatch "^(si|SI|Si|sI)$") {
     Escribir "Cancelado. No se cambio nada."
@@ -121,7 +197,7 @@ if ($respuesta -notmatch "^(si|SI|Si|sI)$") {
 
 # 5) Comando oficial
 Write-Host ""
-$salida = (& $adb shell dpm set-device-owner $receptor 2>&1 | Out-String)
+$salida = Ejecutar-Adb @("shell", "dpm", "set-device-owner", $receptor)
 Write-Host $salida
 
 if ($salida -match "Success") {
@@ -133,10 +209,9 @@ if ($salida -match "Success") {
 
 if ($salida -match "accounts on the device" -or $salida -match "already some accounts") {
     Escribir "Android lo rechazo por las cuentas del telefono." "Yellow"
-    Escribir "Tienes dos caminos:"
-    Escribir "  A) Quitar las cuentas solo un momento, volver a ejecutar este asistente y luego volver a agregarlas."
-    Escribir "     Antes, haz copia de tus datos. En Samsung y Xiaomi revisa que tus contactos esten sincronizados."
-    Escribir "  B) No quitar nada: en APK Guardian > Administracion avanzada, la Opcion 2 funciona con tus cuentas puestas."
+    Escribir "Para continuar habria que quitar TODAS las cuentas de la lista, incluidas las de apps"
+    Escribir "(por ejemplo WhatsApp Business o TikTok), y volver a agregarlas despues."
+    Escribir "Haz copia de tus datos antes. Si no quieres hacerlo, la Opcion 2 de APK Guardian funciona con todo puesto."
     Terminar 1
 }
 if ($salida -match "MANAGE_DEVICE_ADMINS") {
@@ -145,9 +220,8 @@ if ($salida -match "MANAGE_DEVICE_ADMINS") {
     Escribir "(puede pedir iniciar sesion con la cuenta Xiaomi) y vuelve a ejecutar este asistente."
     Terminar 1
 }
-if ($salida -match "users on the device" -or $salida -match "several users" -or $salida -match "provisioned") {
-    Escribir "Android lo rechazo porque hay mas de un usuario o perfil." "Yellow"
-    Escribir "Elimina perfil de trabajo, Carpeta segura, segundo espacio o usuarios invitados y vuelve a intentarlo."
+if ($salida -match "several users" -or $salida -match "users on the device") {
+    Escribir "Android lo rechazo porque hay mas de un usuario. Vuelve a ejecutar este asistente para ver cuales." "Yellow"
     Terminar 1
 }
 if ($salida -match "already.*owner") {
