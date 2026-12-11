@@ -25,17 +25,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.compatibility.StatusGroup
 import com.apkguardian.core.events.SecurityEventLog
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.core.security.AuthState
+import com.apkguardian.features.administration.rememberAdminToggles
 import com.apkguardian.features.authentication.rememberRequirePinToggle
 import com.apkguardian.navigation.Routes
 import com.apkguardian.ui.components.GuardianCard
@@ -51,7 +58,17 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
     val toggle = rememberRequirePinToggle(auth, authState, onNeedCreatePin = { onOpen(Routes.PIN_CREATE) })
     val log = remember { SecurityEventLog(context) }
     val lastRealtime: Long? by log.lastRealtime.collectAsState(initial = null)
-    val items = buildProtectionItems(context, authState, lastRealtime != null, toggle)
+    val dp = remember { DevicePolicyController(context) }
+    var refresh by remember { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf<String?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh += 1 }
+    val adminToggles = rememberAdminToggles(
+        auth = auth, dp = dp, hasPin = authState.hasPin,
+        onNeedPin = { onOpen(Routes.PIN_CREATE) },
+        onChanged = { refresh += 1 },
+        onMessage = { message = it },
+    )
+    val items = buildProtectionItems(context, authState, lastRealtime != null, refresh, toggle, adminToggles)
     val active = items.count { it.status.group == StatusGroup.ACTIVA }
     val limited = items.count { it.status.group == StatusGroup.LIMITADA }
     val inactive = items.count { it.status.group == StatusGroup.INACTIVA }
@@ -113,6 +130,10 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
                     }
                 }
             }
+        }
+
+        if (message != null) {
+            Text(message.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
 
         OutlinedButton(

@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## [0.5.1] - Device Owner más fácil
+- Asistente `tools/activar-device-owner.ps1` (y `.cmd`): un comando que descarga ADB oficial si hace falta, revisa el teléfono,
+  muestra el tipo de cuentas, prueba con las cuentas puestas y explica el resultado.
+- Protección en un toque con Device Owner: Apagada, Recomendada y Máxima, con controles individuales plegables.
+- Interruptores en el Panel para «Bloqueo de instalaciones» y «Protección contra desinstalación».
+- Opción 2 mejorada: interruptor del administrador, botón «Revisar» por cada app que puede instalar, y guía de Google Play.
+- Pantalla de administración rediseñada con pasos plegables.
+
 ## [0.5.0] - Etapa 5: administración avanzada
 - Pantalla «Administración avanzada»: opción 1 (Device Owner) con revisión de requisitos, guía y comando para copiar.
 - Opción 2 (administrador de dispositivo, instalaciones y Google Play): aparece sola solo cuando Device Owner no está activo.

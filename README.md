@@ -22,4 +22,4 @@ Sin Device Owner, la app supervisa e informa. El bloqueo real de instalaciones r
 Las pruebas unitarias se ejecutan en GitHub Actions (`gradle testDebugUnitTest`) o con `gradle testDebugUnitTest` en local.
 
 ## Device Owner
-Ver `docs/DEVICE_OWNER.md`. APK Guardian nunca ejecuta el comando por su cuenta.
+Ver `docs/DEVICE_OWNER.md`. Se activa con `tools/activar-device-owner.ps1`; APK Guardian nunca lo hace por su cuenta.

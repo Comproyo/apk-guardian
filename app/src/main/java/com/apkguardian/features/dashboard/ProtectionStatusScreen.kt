@@ -31,7 +31,7 @@ fun ProtectionStatusScreen(auth: AuthRepository, onBack: () -> Unit, onOpen: (St
     val authState by auth.state.collectAsState(initial = AuthState())
     val log = remember { SecurityEventLog(context) }
     val lastRealtime: Long? by log.lastRealtime.collectAsState(initial = null)
-    val items = buildProtectionItems(context, authState, lastRealtime != null) {}
+    val items = buildProtectionItems(context, authState, lastRealtime != null, 0, {}, null)
 
     DetailScaffold("Estado de protección", onBack) {
         items.forEach { item ->

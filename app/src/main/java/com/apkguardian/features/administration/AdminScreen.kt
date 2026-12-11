@@ -1,7 +1,14 @@
 package com.apkguardian.features.administration
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,12 +46,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.apkguardian.admin.AdminReceiver
 import com.apkguardian.core.admin.AdminRestrictions
-import com.apkguardian.core.admin.DeviceOwnerGuide
 import com.apkguardian.core.admin.DeviceOwnerReadiness
 import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.admin.Readiness
+import com.apkguardian.core.apps.AppEntry
+import com.apkguardian.core.apps.AppScanner
 import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.events.Importance
 import com.apkguardian.core.events.SecurityEvent
@@ -57,13 +64,20 @@ import com.apkguardian.ui.components.BulletList
 import com.apkguardian.ui.components.DetailScaffold
 import com.apkguardian.ui.components.GuardianCard
 import com.apkguardian.ui.components.NumberedList
+import com.apkguardian.ui.components.Reveal
 import com.apkguardian.ui.components.SectionTitle
 import com.apkguardian.ui.components.StatusBadge
 import com.apkguardian.ui.components.StatusCard
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** Un bloqueo que se puede activar o desactivar cuando APK Guardian es Device Owner. */
+private const val SCRIPT_COMMAND =
+    "powershell -ExecutionPolicy Bypass -File .\\tools\\activar-device-owner.ps1"
+private const val INSTALL_PERMISSION = "android.permission.REQUEST_INSTALL_PACKAGES"
+
+/** Un bloqueo individual (Device Owner activo). */
 private class Target(
     val title: String,
     val detail: String,
@@ -81,14 +95,13 @@ fun AdminScreen(
     onCreatePin: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val dp = remember { DevicePolicyController(context) }
-    val log = remember { SecurityEventLog(context) }
     val authState by auth.state.collectAsState(initial = AuthState())
     var refresh by remember { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf<String?>(null) }
 
-    // Se vuelve a comprobar al regresar a la pantalla y cada 3 segundos mientras está abierta,
-    // para que la opción 2 aparezca o desaparezca sola según el estado real.
+    // Se vuelve a comprobar al volver a la pantalla y cada 3 s mientras está abierta: la opción 2
+    // aparece o desaparece sola según el estado real de Device Owner.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh += 1 }
     LaunchedEffect(Unit) {
         while (true) {
@@ -99,36 +112,39 @@ fun AdminScreen(
 
     val isOwner = remember(refresh) { dp.isDeviceOwner() }
     val adminActive = remember(refresh) { dp.isAdminActive() }
+    val toggles = rememberAdminToggles(
+        auth = auth, dp = dp, hasPin = authState.hasPin,
+        onNeedPin = onCreatePin, onChanged = { refresh += 1 }, onMessage = { message = it },
+    )
 
     DetailScaffold("Administración avanzada", onBack) {
-        StatusCard(
-            title = "Device Owner",
-            detail = if (isOwner) "APK Guardian es propietario del dispositivo. Los bloqueos reales están disponibles abajo."
-            else "No está activo. Sigue la opción 1. Si no puedes activarlo, la opción 2 aparece debajo automáticamente.",
-            status = if (isOwner) ProtectionStatus.ACTIVADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
-        )
+        Reveal(0) {
+            StatusCard(
+                title = "Device Owner",
+                detail = if (isOwner) "Activo. Elige un perfil de protección o ajusta cada bloqueo."
+                else "No está activo. Prueba la opción 1; si no se puede, la opción 2 funciona con tus cuentas puestas.",
+                status = if (isOwner) ProtectionStatus.ACTIVADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
+            )
+        }
 
         if (isOwner) {
             OwnerPanel(
-                dp = dp,
-                log = log,
-                refresh = refresh,
-                hasPin = authState.hasPin,
-                auth = auth,
-                onCreatePin = onCreatePin,
-                onChanged = { refresh += 1 },
+                dp = dp, refresh = refresh, hasPin = authState.hasPin, auth = auth,
+                toggles = toggles, onCreatePin = onCreatePin, onChanged = { refresh += 1 },
+                onMessage = { message = it },
             )
         } else {
-            Option1Panel(context, dp, refresh)
+            Option1Panel(context, refresh)
             Option2Panel(
-                dp = dp,
                 adminActive = adminActive,
-                hasPin = authState.hasPin,
-                auth = auth,
-                onChanged = { refresh += 1 },
+                toggles = toggles,
                 onOpenInstallation = onOpenInstallation,
                 onOpenPlayStore = onOpenPlayStore,
             )
+        }
+
+        if (message != null) {
+            Text(message.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -136,77 +152,113 @@ fun AdminScreen(
 // ------------------------------------------------------------------ Opción 1
 
 @Composable
-private fun Option1Panel(context: android.content.Context, dp: DevicePolicyController, refresh: Int) {
+private fun Option1Panel(context: Context, refresh: Int) {
     val clipboard = LocalClipboardManager.current
-    val items = remember(refresh) { DeviceOwnerReadiness.evaluate(context) }
-    val command = remember {
-        DeviceOwnerGuide.command(context.packageName, AdminReceiver::class.java.name)
-    }
     var copied by remember { mutableStateOf(false) }
+    var showRequirements by remember { mutableStateOf(false) }
+    var showManual by remember { mutableStateOf(false) }
 
-    SectionTitle("Opción 1: Device Owner (recomendada)")
+    SectionTitle("Opción 1: Device Owner")
     Text(
-        "Es la única forma de bloquear instalaciones y desinstalaciones de verdad. Lo activas tú desde una computadora; APK Guardian nunca lo hace por su cuenta.",
+        "Es la única forma de bloquear instalaciones y desinstalaciones de verdad. Con un solo comando en tu computadora, un asistente hace el resto.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     GuardianCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Antes de empezar", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            BulletList(
-                listOf(
-                    "Prueba primero en un teléfono de repuesto si tienes uno.",
-                    "Haz una copia de tus fotos y chats.",
-                    "Para salir, la app tiene un botón «Liberar» que devuelve el control. Sin él, la única salida sería restablecer el teléfono.",
-                )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "Pruébalo primero con tus cuentas puestas",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Text(
+                "Android suele rechazarlo si hay cuentas (Google, Xiaomi, Samsung, Motorola), pero algunas son compatibles. " +
+                    "El asistente lo intenta sin quitar nada y, si falla, te dice exactamente cuál lo impide.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
     }
 
-    SectionTitle("¿Este teléfono está listo?")
-    GuardianCard {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            items.forEach { ReadinessRow(it.title, it.detail, it.state) }
-        }
-    }
-
-    SectionTitle("Pasos")
     NumberedList(
         listOf(
-            "Quita temporalmente las cuentas del teléfono en Ajustes > Cuentas (Google, Samsung, Xiaomi, etc.). Podrás volver a agregarlas al final.",
-            "Elimina perfiles extra: perfil de trabajo, Carpeta segura, segundo espacio, usuarios invitados.",
-            "Activa Opciones de desarrollador (toca 7 veces «Número de compilación» en Acerca del teléfono) y enciende Depuración USB. En Xiaomi, Redmi y POCO activa también «Depuración USB (ajustes de seguridad)».",
-            "Conecta el teléfono a tu computadora con ADB instalado y acepta el aviso de depuración en la pantalla.",
-            "Ejecuta este comando en la computadora:",
+            "En el teléfono: activa Opciones de desarrollador > Depuración USB y conéctalo por cable a tu computadora. En Xiaomi, Redmi y POCO activa también «Depuración USB (ajustes de seguridad)».",
+            "En la computadora, abre PowerShell en la carpeta del proyecto y ejecuta:",
         )
     )
     GuardianCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SelectionContainer {
-                Text(command, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+                Text(SCRIPT_COMMAND, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             }
             OutlinedButton(
                 onClick = {
-                    clipboard.setText(AnnotatedString(command))
+                    clipboard.setText(AnnotatedString(SCRIPT_COMMAND))
                     copied = true
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (copied) "Comando copiado" else "Copiar comando") }
+            Text(
+                "También puedes hacer doble clic en tools\\activar-device-owner.cmd.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
     NumberedList(
-        listOf(
-            "Si dice «Success», vuelve aquí: esta pantalla lo detecta sola en unos segundos.",
-            "Vuelve a agregar tus cuentas y apaga la Depuración USB.",
-        ),
-        start = 6,
+        listOf("Cuando diga «LISTO», vuelve aquí: esta pantalla lo detecta sola en unos segundos."),
+        start = 3,
     )
-    Text(
-        "Si el comando muestra un error de cuentas o usuarios, revisa los puntos marcados arriba y vuelve a intentarlo.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+
+    TextButton(onClick = { showRequirements = !showRequirements }) {
+        Text(if (showRequirements) "Ocultar requisitos de este teléfono" else "Ver requisitos de este teléfono")
+    }
+    AnimatedVisibility(
+        visible = showRequirements,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        val items = remember(refresh) { DeviceOwnerReadiness.evaluate(context) }
+        GuardianCard {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                items.forEach { ReadinessRow(it.title, it.detail, it.state) }
+            }
+        }
+    }
+
+    TextButton(onClick = { showManual = !showManual }) {
+        Text(if (showManual) "Ocultar el método manual" else "Prefiero hacerlo a mano")
+    }
+    AnimatedVisibility(
+        visible = showManual,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val manual = "adb shell dpm set-device-owner com.apkguardian/.admin.AdminReceiver"
+            SelectionContainer {
+                Text(manual, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            }
+            OutlinedButton(
+                onClick = { clipboard.setText(AnnotatedString(manual)) },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Copiar comando de ADB") }
+        }
+    }
+
+    GuardianCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Si Android rechaza el comando por las cuentas", style = MaterialTheme.typography.titleSmall)
+            BulletList(
+                listOf(
+                    "No existe un método oficial para saltarse esa regla.",
+                    "Puedes quitar las cuentas solo un momento, ejecutar el asistente y volver a agregarlas. Haz copia de tus datos antes.",
+                    "O no quitar nada y usar la opción 2, que aparece más abajo.",
+                )
+            )
+        }
+    }
 }
 
 @Composable
@@ -229,11 +281,7 @@ private fun ReadinessRow(title: String, detail: String, state: Readiness) {
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(
-                detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 when (state) {
                     Readiness.OK -> "Correcto"
@@ -252,110 +300,99 @@ private fun ReadinessRow(title: String, detail: String, state: Readiness) {
 
 @Composable
 private fun Option2Panel(
-    dp: DevicePolicyController,
     adminActive: Boolean,
-    hasPin: Boolean,
-    auth: AuthRepository,
-    onChanged: () -> Unit,
+    toggles: AdminToggles,
     onOpenInstallation: () -> Unit,
     onOpenPlayStore: () -> Unit,
 ) {
     val context = LocalContext.current
-    var message by remember { mutableStateOf<String?>(null) }
-    var askingPin by remember { mutableStateOf(false) }
+    var installers by remember { mutableStateOf<List<AppEntry>?>(null) }
 
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        onChanged()
+    LaunchedEffect(Unit) {
+        installers = withContext(Dispatchers.Default) {
+            AppScanner.scanAll(context, includeSystem = false)
+                .filter { INSTALL_PERMISSION in it.facts.permissions }
+                .sortedBy { it.facts.label.lowercase() }
+        }
     }
 
-    if (askingPin) {
-        PinVerifyDialog(
-            auth = auth,
-            title = "Desactivar administrador",
-            onDismiss = { askingPin = false },
-            onVerified = {
-                askingPin = false
-                message = if (dp.removeAdmin()) "Administrador desactivado." else "No se pudo desactivar."
-                onChanged()
-            },
-        )
-    }
-
-    SectionTitle("Opción 2: si no puedes activar Device Owner")
+    SectionTitle("Opción 2: sin Device Owner")
     Text(
-        "Aparece porque Device Owner no está activo. Es una protección más débil, pero funciona sin computadora y sin quitar cuentas.",
+        "Aparece porque Device Owner no está activo. Funciona con todas tus cuentas puestas, sin computadora y sin quitar nada. Es más débil, pero es real.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 
     GuardianCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("A. Administrador de dispositivo", style = MaterialTheme.typography.titleSmall)
-            Text(
-                "Mientras esté activo, APK Guardian no se puede desinstalar hasta desactivarlo antes en Ajustes. Además, cualquier intento de desactivarlo queda en el Historial.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Protección contra desinstalación", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Para desinstalar APK Guardian hay que desactivar antes el administrador. Cada intento queda en el Historial.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = adminActive, onCheckedChange = toggles.uninstall)
+            }
             StatusBadge(if (adminActive) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA)
-            if (!adminActive) {
-                Button(
-                    onClick = {
-                        try {
-                            launcher.launch(dp.addAdminIntent())
-                        } catch (e: Exception) {
-                            message = "Este teléfono no permitió abrir la pantalla de administradores."
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Activar administrador") }
-            } else {
-                OutlinedButton(
-                    onClick = {
-                        if (hasPin) askingPin = true
-                        else {
-                            message = if (dp.removeAdmin()) "Administrador desactivado." else "No se pudo desactivar."
-                            onChanged()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Desactivar administrador") }
-            }
             Text(
-                "Límite: es un obstáculo, no un bloqueo. Quien conozca el camino en Ajustes puede desactivarlo.",
+                "Es un obstáculo, no un bloqueo: quien conozca el camino en Ajustes puede desactivarlo.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (message != null) {
-                Text(message.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-            }
         }
     }
 
     GuardianCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("B. Quitar el permiso de instalar apps", style = MaterialTheme.typography.titleSmall)
+            Text("Quitar el permiso de instalar apps", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Sin ese permiso, Chrome, WhatsApp, Telegram y los gestores de archivos no pueden iniciar una instalación. Es la medida más efectiva sin Device Owner.",
+                "Sin ese permiso, estas apps no pueden iniciar una instalación. Toca «Revisar» y apaga «Permitir desde esta fuente». Es la medida más efectiva sin Device Owner.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val list = installers
+            when {
+                list == null -> Text("Buscando aplicaciones...", style = MaterialTheme.typography.bodySmall)
+                list.isEmpty() -> Text("Ninguna aplicación de usuario declara este permiso.", style = MaterialTheme.typography.bodySmall)
+                else -> list.take(10).forEach { entry ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(entry.facts.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = { openInstallPermission(context, entry.facts.packageName) }) {
+                            Text("Revisar")
+                        }
+                    }
+                }
+            }
             OutlinedButton(onClick = onOpenInstallation, modifier = Modifier.fillMaxWidth()) {
-                Text("Ver quién puede instalar apps")
+                Text("Ver todas y el estado de la supervisión")
             }
         }
     }
 
     GuardianCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("C. Controles parentales de Google Play", style = MaterialTheme.typography.titleSmall)
+            Text("Controles parentales de Google Play y Family Link", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Exigen aprobación o limitan por edad lo que se instala desde Google Play. Se configuran en Google Play o con Family Link.",
+                "Exigen aprobación o limitan por edad lo que se instala desde Google Play. Funcionan con tu cuenta de Google puesta.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(onClick = onOpenPlayStore, modifier = Modifier.fillMaxWidth()) {
-                Text("Ver la guía")
-            }
+            OutlinedButton(onClick = onOpenPlayStore, modifier = Modifier.fillMaxWidth()) { Text("Ver la guía") }
+        }
+    }
+}
+
+private fun openInstallPermission(context: Context, packageName: String) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+    } catch (e: Exception) {
+        try {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        } catch (e2: Exception) {
+            // Este fabricante no ofrece esa pantalla.
         }
     }
 }
@@ -365,19 +402,24 @@ private fun Option2Panel(
 @Composable
 private fun OwnerPanel(
     dp: DevicePolicyController,
-    log: SecurityEventLog,
     refresh: Int,
     hasPin: Boolean,
     auth: AuthRepository,
+    toggles: AdminToggles,
     onCreatePin: () -> Unit,
     onChanged: () -> Unit,
+    onMessage: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var message by remember { mutableStateOf<String?>(null) }
+    val log = remember { SecurityEventLog(context) }
+    var showAdvanced by remember { mutableStateOf(false) }
     var pendingEnable by remember { mutableStateOf<Target?>(null) }
     var pendingDisable by remember { mutableStateOf<Target?>(null) }
     var confirmRelease by remember { mutableStateOf(false) }
     var askPinRelease by remember { mutableStateOf(false) }
+
+    val current = remember(refresh) { AdminPresets.current(dp) }
 
     val targets = remember(dp) {
         AdminRestrictions.all.map { spec ->
@@ -395,24 +437,24 @@ private fun OwnerPanel(
         )
     }
 
-    fun record(title: String, enabled: Boolean) {
-        scope.launch {
-            log.append(
-                listOf(
-                    SecurityEvent(
-                        System.currentTimeMillis(), SecurityEventType.RESTRICCION_CAMBIADA, "", "",
-                        "$title: ${if (enabled) "activada" else "desactivada"}.", Importance.ATENCION, false,
+    fun applyTarget(target: Target, enable: Boolean) {
+        val ok = target.write(enable)
+        onMessage(
+            if (ok) "${target.title}: ${if (enable) "activada" else "desactivada"}."
+            else "Android no permitió el cambio. El estado mostrado es el real."
+        )
+        if (ok) {
+            scope.launch {
+                log.append(
+                    listOf(
+                        SecurityEvent(
+                            System.currentTimeMillis(), SecurityEventType.RESTRICCION_CAMBIADA, "", "",
+                            "${target.title}: ${if (enable) "activada" else "desactivada"}.", Importance.ATENCION, false,
+                        )
                     )
                 )
-            )
+            }
         }
-    }
-
-    fun apply(target: Target, enable: Boolean) {
-        val ok = target.write(enable)
-        message = if (ok) "${target.title}: ${if (enable) "activada" else "desactivada"}."
-        else "Android no permitió el cambio. El estado mostrado es el real."
-        if (ok) record(target.title, enable)
         onChanged()
     }
 
@@ -421,7 +463,7 @@ private fun OwnerPanel(
             onDismissRequest = { pendingEnable = null },
             title = { Text(t.title) },
             text = { Text(t.warning) },
-            confirmButton = { TextButton(onClick = { pendingEnable = null; apply(t, true) }) { Text("Activar") } },
+            confirmButton = { TextButton(onClick = { pendingEnable = null; applyTarget(t, true) }) { Text("Activar") } },
             dismissButton = { TextButton(onClick = { pendingEnable = null }) { Text("Cancelar") } },
         )
     }
@@ -430,7 +472,7 @@ private fun OwnerPanel(
             auth = auth,
             title = "Desactivar bloqueo",
             onDismiss = { pendingDisable = null },
-            onVerified = { pendingDisable = null; apply(t, false) },
+            onVerified = { pendingDisable = null; applyTarget(t, false) },
         )
     }
     if (askPinRelease) {
@@ -445,15 +487,15 @@ private fun OwnerPanel(
         AlertDialog(
             onDismissRequest = { confirmRelease = false },
             title = { Text("Liberar administración avanzada") },
-            text = {
-                Text("Se quitarán todos los bloqueos y APK Guardian dejará de ser Device Owner. Podrás volver a activarlo con el comando.")
-            },
+            text = { Text("Se quitarán todos los bloqueos y APK Guardian dejará de ser Device Owner. No se borra ningún dato.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRelease = false
                     val ok = dp.releaseOwnership()
-                    message = if (ok) "Administración liberada. El teléfono volvió a su control normal."
-                    else "Android no permitió liberar la administración desde la app."
+                    onMessage(
+                        if (ok) "Administración liberada. El teléfono volvió a su control normal."
+                        else "Android no permitió liberar la administración desde la app."
+                    )
                     onChanged()
                 }) { Text("Liberar") }
             },
@@ -474,38 +516,72 @@ private fun OwnerPanel(
         }
     }
 
-    SectionTitle("Bloqueos del sistema")
-    Text(
-        "Cada interruptor muestra el estado real que informa Android. Desactivar uno pide tu PIN.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    targets.forEach { t ->
-        val checked = remember(refresh) { t.read() }
-        GuardianCard {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(t.title, style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        t.detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    SectionTitle("Protección en un toque")
+    GuardianCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "Ahora: ${current.label}",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Preset.APAGADA, Preset.RECOMENDADA, Preset.MAXIMA).forEach { p ->
+                    val selected = current == p
+                    if (selected) {
+                        Button(onClick = { toggles.preset(p) }, modifier = Modifier.weight(1f)) {
+                            Text(p.label, maxLines = 1)
+                        }
+                    } else {
+                        OutlinedButton(onClick = { toggles.preset(p) }, modifier = Modifier.weight(1f)) {
+                            Text(p.label, maxLines = 1)
+                        }
+                    }
                 }
-                Switch(
-                    checked = checked,
-                    enabled = hasPin,
-                    onCheckedChange = { want -> if (want) pendingEnable = t else pendingDisable = t },
-                )
             }
+            BulletList(
+                listOf(
+                    "Recomendada: bloquea instalar APK desde archivos y protege APK Guardian. Google Play sigue funcionando.",
+                    "Máxima: además bloquea todas las instalaciones, las desinstalaciones y forzar detención.",
+                    "Apagar pide tu PIN.",
+                )
+            )
         }
     }
-    if (message != null) {
-        Text(message.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+
+    TextButton(onClick = { showAdvanced = !showAdvanced }) {
+        Text(if (showAdvanced) "Ocultar controles individuales" else "Controles individuales")
+    }
+    AnimatedVisibility(
+        visible = showAdvanced,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            targets.forEach { t ->
+                val checked = remember(refresh) { t.read() }
+                GuardianCard {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(t.title, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                t.detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = checked,
+                            enabled = hasPin,
+                            onCheckedChange = { want -> if (want) pendingEnable = t else pendingDisable = t },
+                        )
+                    }
+                }
+            }
+        }
     }
 
     SectionTitle("Salida de emergencia")

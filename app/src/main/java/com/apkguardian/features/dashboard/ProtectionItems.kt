@@ -5,6 +5,7 @@ import android.os.UserManager
 import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.security.AuthState
+import com.apkguardian.features.administration.AdminToggles
 import com.apkguardian.navigation.Routes
 
 /** Interruptor que realmente activa o desactiva la protección. */
@@ -27,7 +28,9 @@ fun buildProtectionItems(
     context: Context,
     auth: AuthState,
     realtimeVerified: Boolean,
+    @Suppress("UNUSED_PARAMETER") refreshTick: Int,
     onTogglePin: (Boolean) -> Unit,
+    adminToggles: AdminToggles?,
 ): List<ProtectionItem> {
     val dp = DevicePolicyController(context)
     val owner = dp.isDeviceOwner()
@@ -80,6 +83,7 @@ fun buildProtectionItems(
                 else -> ProtectionStatus.DESACTIVADA
             },
             route = Routes.ADMIN,
+            toggle = if (owner && adminToggles != null) ToggleSpec(installRestricted, adminToggles.installBlock) else null,
         ),
         ProtectionItem(
             title = "Protección contra desinstalación",
@@ -90,6 +94,7 @@ fun buildProtectionItems(
             },
             status = if (uninstallStrong || adminActive) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
             route = Routes.ADMIN,
+            toggle = if (adminToggles != null) ToggleSpec(uninstallStrong || adminActive, adminToggles.uninstall) else null,
         ),
         ProtectionItem(
             title = "Control de Play Store",
