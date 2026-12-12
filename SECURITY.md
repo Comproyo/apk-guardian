@@ -36,6 +36,12 @@
 - Desactivar un bloqueo o liberar la administración exige el PIN. Sin PIN, los interruptores quedan deshabilitados.
 - El administrador de dispositivo básico es un obstáculo: puede desactivarse desde Ajustes, y cada intento queda en el historial.
 
+## Modo infantil (Etapa 6A)
+- Es una pantalla de inicio normal que el propietario elige; no usa accesibilidad, ni superposiciones, ni lee datos de otras apps.
+- Salir a la configuración exige el PIN. No impide abrir Ajustes desde el panel de notificaciones ni instalar apps:
+  combínalo con la opción 2 o con Device Owner.
+- El historial exporta solo eventos de apps, administración y USB; nunca el PIN ni su verificador.
+
 ## Limitaciones conocidas
 - El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android (requiere Device Owner).
 - Si se reinicia el teléfono y se adelanta el reloj, una espera por intentos fallidos puede acortarse.

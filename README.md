@@ -1,7 +1,7 @@
 # APK Guardian
 Protección Android contra instalaciones no autorizadas, dentro de las capacidades oficiales de Android (sin root, sin restablecer de fábrica).
 
-Estado: **Etapa 5 de 9 – administración avanzada**.
+Estado: **Etapa 6A de 9 – USB, modo infantil e historial**.
 
 ## Compilar con GitHub Actions
 1. Sube los cambios a la rama `main` (`actualizar.ps1`).

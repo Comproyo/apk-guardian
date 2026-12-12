@@ -4,8 +4,10 @@ import android.content.Context
 import android.os.UserManager
 import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.compatibility.ProtectionStatus
+import com.apkguardian.core.compatibility.SystemChecks
 import com.apkguardian.core.security.AuthState
 import com.apkguardian.features.administration.AdminToggles
+import com.apkguardian.features.parental.isChildHomeActive
 import com.apkguardian.navigation.Routes
 
 /** Interruptor que realmente activa o desactiva la protección. */
@@ -43,6 +45,9 @@ fun buildProtectionItems(
         )
     val playRestricted = owner && dp.hasRestriction(UserManager.DISALLOW_INSTALL_APPS)
     val uninstallStrong = owner && dp.isUninstallProtected()
+    val usb = SystemChecks.isUsbDebuggingEnabled(context)
+    val debugBlocked = owner && dp.hasRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES)
+    val childActive = isChildHomeActive(context)
 
     return listOf(
         ProtectionItem(
@@ -111,15 +116,30 @@ fun buildProtectionItems(
             route = Routes.PLAY_STORE,
         ),
         ProtectionItem(
-            "Protección USB y ADB", "Se construye en la Etapa 6.",
-            ProtectionStatus.NO_VERIFICADA, Routes.USB_ADB,
+            title = "Protección USB y ADB",
+            detail = when {
+                debugBlocked -> "Android impide encender la depuración USB."
+                usb == true -> "La depuración USB está encendida. Apágala si no la usas."
+                owner -> "Device Owner activo, pero el bloqueo de depuración está apagado."
+                else -> "Apagada hoy. Sin Device Owner no se puede impedir que la enciendan; los cambios se registran."
+            },
+            status = when {
+                debugBlocked -> ProtectionStatus.ACTIVADA
+                usb == true -> ProtectionStatus.DESACTIVADA
+                owner -> ProtectionStatus.DESACTIVADA
+                else -> ProtectionStatus.REQUIERE_DEVICE_OWNER
+            },
+            route = Routes.USB_ADB,
         ),
         ProtectionItem(
-            "Modo infantil", "Se construye en la Etapa 6.",
-            ProtectionStatus.NO_VERIFICADA, Routes.CHILD_MODE,
+            title = "Modo infantil",
+            detail = if (childActive) "La pantalla de inicio muestra solo las apps permitidas."
+            else "Elige las apps permitidas y actívalo. Funciona con tus cuentas puestas.",
+            status = if (childActive) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
+            route = Routes.CHILD_MODE,
         ),
         ProtectionItem(
-            "Protección web", "Se construye en la Etapa 6.",
+            "Protección web", "Se construye en la siguiente entrega.",
             ProtectionStatus.NO_VERIFICADA, Routes.WEB,
         ),
     )

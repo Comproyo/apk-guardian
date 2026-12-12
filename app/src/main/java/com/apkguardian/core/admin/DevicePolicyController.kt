@@ -41,6 +41,12 @@ object AdminRestrictions {
             "Tampoco podrás desinstalar tus propias apps hasta desactivarlo con tu PIN.",
         ),
         RestrictionSpec(
+            UserManager.DISALLOW_DEBUGGING_FEATURES,
+            "Bloquear la depuración USB",
+            "Impide activar la depuración USB, así nadie puede instalar o controlar el teléfono desde una computadora.",
+            "Mientras esté activo no podrás usar ADB, ni siquiera el asistente de Device Owner. Desactívalo con tu PIN cuando lo necesites.",
+        ),
+        RestrictionSpec(
             UserManager.DISALLOW_APPS_CONTROL,
             "Bloquear forzar detención y borrar datos",
             "Impide detener apps o borrar sus datos desde Ajustes, incluida APK Guardian.",

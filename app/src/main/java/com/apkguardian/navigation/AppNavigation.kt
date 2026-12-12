@@ -41,7 +41,9 @@ import com.apkguardian.features.diagnostics.DiagnosticsScreen
 import com.apkguardian.features.history.HistoryScreen
 import com.apkguardian.features.modules.Modules
 import com.apkguardian.features.modules.ModulesScreen
+import com.apkguardian.features.parental.ChildModeScreen
 import com.apkguardian.features.placeholder.ModuleInfoScreen
+import com.apkguardian.features.usb.UsbAdbScreen
 import com.apkguardian.features.settings.SettingsScreen
 import com.apkguardian.features.setup.SetupScreen
 import com.apkguardian.features.welcome.WelcomeScreen
@@ -220,6 +222,20 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
                     onBack = { navController.popBackStack() },
                     onOpenApps = { navController.navigate(Routes.APP_MANAGER) },
                     onOpenAdmin = { navController.navigate(Routes.ADMIN) },
+                )
+            }
+            composable(Routes.USB_ADB) {
+                UsbAdbScreen(
+                    auth = auth,
+                    onBack = { navController.popBackStack() },
+                    onCreatePin = { navController.navigate(Routes.PIN_CREATE) },
+                )
+            }
+            composable(Routes.CHILD_MODE) {
+                ChildModeScreen(
+                    auth = auth,
+                    onBack = { navController.popBackStack() },
+                    onCreatePin = { navController.navigate(Routes.PIN_CREATE) },
                 )
             }
             composable(Routes.ADMIN) {

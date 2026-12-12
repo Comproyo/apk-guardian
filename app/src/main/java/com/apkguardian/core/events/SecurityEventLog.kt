@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -26,6 +27,8 @@ enum class SecurityEventType(val label: String) {
     ADMIN_DESACTIVACION_SOLICITADA("Intento de desactivar el administrador"),
     ADMIN_DESACTIVADO("Administrador de dispositivo desactivado"),
     RESTRICCION_CAMBIADA("Restricción del sistema modificada"),
+    USB_DEPURACION_ACTIVADA("Depuración USB activada"),
+    USB_DEPURACION_DESACTIVADA("Depuración USB desactivada"),
 }
 
 data class SecurityEvent(
@@ -42,6 +45,8 @@ private object Keys {
     val events = stringPreferencesKey("events")
     val snapshot = stringPreferencesKey("snapshot")
     val lastRealtime = longPreferencesKey("last_realtime")
+    val lastAdb = intPreferencesKey("last_adb")
+    val lastAdbChange = longPreferencesKey("last_adb_change")
 }
 
 private const val MAX_EVENTS = 200
@@ -68,6 +73,23 @@ class SecurityEventLog(context: Context) {
             val lines = p[Keys.events].orEmpty().lines().filter { it.isNotBlank() }
             p[Keys.events] = (lines + newEvents.map(::encode)).takeLast(MAX_EVENTS).joinToString("\n")
         }
+    }
+
+    /** Momento del último cambio de la depuración USB que se detectó. */
+    val adbChange: Flow<Long?> = data.map { it[Keys.lastAdbChange] }
+
+    suspend fun readLastAdb(): Boolean? = store.data.first()[Keys.lastAdb]?.let { it == 1 }
+
+    suspend fun writeLastAdb(value: Boolean, changeTime: Long?) {
+        store.edit { p ->
+            p[Keys.lastAdb] = if (value) 1 else 0
+            if (changeTime != null) p[Keys.lastAdbChange] = changeTime
+        }
+    }
+
+    /** Borra los eventos de aplicaciones y administración. El registro de acceso se guarda aparte y no se borra. */
+    suspend fun clearEvents() {
+        store.edit { it.remove(Keys.events) }
     }
 
     suspend fun markRealtime(timeMillis: Long) {

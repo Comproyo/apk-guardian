@@ -1,7 +1,11 @@
 package com.apkguardian
 
+import android.database.ContentObserver
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.apkguardian.core.apps.AppMonitor
+import com.apkguardian.core.compatibility.SettingsMonitor
 import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.core.preferences.ThemeMode
 import com.apkguardian.core.security.AuthRepository
@@ -30,6 +35,19 @@ class MainActivity : ComponentActivity() {
     private val prefs by lazy { AppPreferences(applicationContext) }
     private val auth by lazy { AuthRepository(applicationContext) }
     private var stoppedAt = 0L
+
+    // Avisa en vivo si cambia la depuración USB mientras la app está abierta.
+    private val adbObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            lifecycleScope.launch {
+                try {
+                    SettingsMonitor.check(applicationContext)
+                } catch (e: Exception) {
+                    // Se vuelve a comprobar la próxima vez.
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +80,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        try {
+            contentResolver.unregisterContentObserver(adbObserver)
+        } catch (e: Exception) { }
         if (!isChangingConfigurations) stoppedAt = SystemClock.elapsedRealtime()
     }
 
@@ -72,10 +93,16 @@ class MainActivity : ComponentActivity() {
             SessionLock.unlocked = false
         }
         stoppedAt = 0L
+        try {
+            contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, adbObserver,
+            )
+        } catch (e: Exception) { }
         // Compara las aplicaciones con la última revisión (no muestra nada en pantalla).
         lifecycleScope.launch {
             try {
                 AppMonitor.sync(applicationContext, realtime = false)
+                SettingsMonitor.check(applicationContext)
             } catch (e: Exception) {
                 // Si falla, se reintenta la próxima vez que se abra la app.
             }

@@ -72,28 +72,11 @@ object Modules {
         ),
         ModuleInfo(
             Routes.USB_ADB, "Protección USB y ADB",
-            "Estado de la depuración USB.", Icons.Default.Build, 6, false,
-            willDo = listOf(
-                "Informar si la depuración USB está habilitada.",
-                "Explicar cómo desactivarla.",
-            ),
-            limits = listOf(
-                "Una aplicación normal no puede desactivar ADB ni impedir instalaciones desde un ordenador autorizado.",
-                "El estado actual ya aparece en Diagnóstico.",
-            ),
+            "Estado de la depuración USB y bloqueo real.", Icons.Default.Build, 6, true,
         ),
         ModuleInfo(
             Routes.CHILD_MODE, "Modo infantil",
-            "Control parental con PIN.", Icons.Default.Face, 6, false,
-            willDo = listOf(
-                "Lista de aplicaciones autorizadas y restringidas.",
-                "Configuración administrativa protegida con PIN.",
-                "Diagnóstico de permisos.",
-            ),
-            limits = listOf(
-                "No usa accesibilidad ni superposiciones para simular bloqueos.",
-                "Las restricciones fuertes requieren Device Owner.",
-            ),
+            "Pantalla de inicio con solo las apps permitidas.", Icons.Default.Face, 6, true,
         ),
         ModuleInfo(
             Routes.WEB, "Protección web",

@@ -541,7 +541,7 @@ private fun OwnerPanel(
             BulletList(
                 listOf(
                     "Recomendada: bloquea instalar APK desde archivos y protege APK Guardian. Google Play sigue funcionando.",
-                    "Máxima: además bloquea todas las instalaciones, las desinstalaciones y forzar detención.",
+                    "Máxima: además bloquea todas las instalaciones, las desinstalaciones, forzar detención y la depuración USB.",
                     "Apagar pide tu PIN.",
                 )
             )

@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## [0.6.0] - Etapa 6A: USB y ADB, modo infantil, historial
+- Protección USB y ADB: estado real de la depuración USB y de las opciones de desarrollador, acceso directo para apagarlas
+  y registro de cada cambio (al abrir la app y mientras está abierta). Con Device Owner, bloqueo real con PIN.
+- Modo infantil: pantalla de inicio propia que muestra solo las apps permitidas. Funciona con todas las cuentas puestas.
+  Se activa como «aplicación de inicio» desde un diálogo oficial de Android, sin accesibilidad ni superposiciones.
+- Historial: búsqueda, filtros por categoría, exportación a CSV y borrado, con PIN. El registro de acceso no se puede borrar.
+- Perfil «Máxima» y controles individuales: nuevo bloqueo de depuración USB.
+
 ## [0.5.1] - Device Owner más fácil
 - Asistente `tools/activar-device-owner.ps1` (y `.cmd`): un comando que descarga ADB oficial si hace falta, revisa el teléfono,
   muestra el tipo de cuentas, prueba con las cuentas puestas y explica el resultado.

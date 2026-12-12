@@ -26,6 +26,23 @@
             </intent-filter>
         </activity>
 
+        <!--
+            Pantalla de inicio del Modo infantil. No aparece como app: solo se ofrece como
+            «aplicación de inicio» y el propietario decide si la activa.
+        -->
+        <activity
+            android:name=".features.parental.KidsHomeActivity"
+            android:exported="true"
+            android:label="Modo infantil"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Aviso del sistema cuando se instala, actualiza o elimina una aplicación. -->
         <receiver
             android:name=".receivers.PackageEventReceiver"

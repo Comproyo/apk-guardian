@@ -42,6 +42,7 @@ object AdminPresets {
         UserManager.DISALLOW_INSTALL_APPS,
         UserManager.DISALLOW_UNINSTALL_APPS,
         UserManager.DISALLOW_APPS_CONTROL,
+        UserManager.DISALLOW_DEBUGGING_FEATURES,
     )
 
     val installKeys = listOf(
@@ -145,7 +146,7 @@ fun rememberAdminToggles(
             text = {
                 Text(
                     if (preset == Preset.MAXIMA) {
-                        "Se bloquearán TODAS las instalaciones (incluida Google Play), las desinstalaciones y forzar detención. " +
+                        "Se bloquearán TODAS las instalaciones (incluida Google Play), las desinstalaciones, forzar detención y la depuración USB. " +
                             "Para actualizar APK Guardian tendrás que apagar la protección con tu PIN."
                     } else {
                         "Se bloqueará instalar APK desde navegadores, WhatsApp, Telegram y gestores de archivos, y APK Guardian quedará " +
