@@ -163,7 +163,7 @@ private fun StepPermissions() {
     Reveal(0) { Text("Permisos", style = MaterialTheme.typography.headlineSmall) }
     Reveal(1) {
         Text(
-            "Esta versión declara un solo permiso: ver la lista de aplicaciones instaladas. Android lo concede al instalar, sin ventana. Cada permiso futuro se te explicará antes de pedirlo.",
+            "Android concede al instalar los permisos de ver las aplicaciones instaladas, usar internet y leer el DNS de tu red. Solo la VPN de la protección web pide tu autorización con una ventana de Android.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -174,9 +174,9 @@ private fun StepPermissions() {
                 SectionTitle("Permisos")
                 BulletList(
                     listOf(
-                        "Notificaciones (aún no se piden): avisarte de aplicaciones nuevas.",
+                        "Internet: solo para actualizar las listas de dominios peligrosos, cuando tú lo pidas. No envía datos de tu teléfono.",
                         "Lista de aplicaciones instaladas (ya declarado): identificar apps nuevas y su origen. La lista no sale del teléfono.",
-                        "Servicio de VPN local (aún no se pide): solo si activas la protección web.",
+                        "VPN local: solo si activas la protección web. Filtra consultas DNS dentro del teléfono y no lee tu tráfico HTTPS.",
                     )
                 )
             }

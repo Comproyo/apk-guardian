@@ -1,17 +1,27 @@
 # Privacidad
-La aplicación no usa red y no envía datos a ningún servidor.
 
-## Permiso
-- `QUERY_ALL_PACKAGES`: ver la lista de aplicaciones instaladas. Android lo concede al instalar. Se usa solo para
-  identificar aplicaciones nuevas, su origen y su nivel de riesgo. La lista no sale del teléfono.
+## Permisos
+- `QUERY_ALL_PACKAGES`: ver la lista de aplicaciones instaladas, para identificar apps nuevas, su origen y su riesgo.
+  La lista no sale del teléfono.
+- `INTERNET`: solo para descargar las listas de dominios peligrosos cuando pulsas «Actualizar». Solo HTTPS. No se envía
+  ningún dato de tu teléfono; el servidor de la lista solo ve tu dirección IP, como cualquier página web.
+- `ACCESS_NETWORK_STATE`: leer el servidor DNS de tu red para reenviarle las consultas.
+- VPN local (Android pide tu autorización): solo se activa si enciendes la protección web.
+
+## Protección web
+- La VPN solo recibe consultas DNS; el resto del tráfico no pasa por ella. No lee ni descifra HTTPS ni instala certificados.
+- Las consultas permitidas se reenvían al DNS de tu red (o a Quad9 si no se puede leer) y no se guardan.
+- Se registra en el historial, localmente, solo el nombre de los dominios bloqueados (máximo 30 por sesión).
+- Si usas el navegador con «DNS seguro» o «DNS privado» fijo, esas consultas no pasan por el filtro.
 
 ## Datos guardados en el dispositivo
-- Preferencias (tema, configuración inicial).
-- Verificadores del PIN y del código de emergencia (nunca el PIN ni el código) y los últimos 50 eventos de acceso.
-- Una copia de los nombres y paquetes de las apps de usuario para detectar cambios, y los últimos 200 eventos.
+- Preferencias, verificadores del PIN y del código de emergencia (nunca el PIN ni el código) y 50 eventos de acceso.
+- Copia de nombres de apps de usuario para detectar cambios, y los últimos 200 eventos de seguridad.
+- Apps permitidas del Modo infantil y tus listas de dominios (negra y blanca).
+- Las listas descargadas (archivos de dominios).
 
 ## Análisis de APK
-El archivo se copia a la caché temporal solo para leer su manifiesto y se borra al terminar. No se sube a ningún servidor.
-El botón de VirusTotal abre tu navegador con el hash (SHA-256) del archivo; nunca se envía el archivo.
+El archivo se copia a la caché temporal solo para leer su manifiesto y se borra al terminar. El botón de VirusTotal abre tu
+navegador con el hash (SHA-256); nunca se envía el archivo.
 
 Las copias de seguridad automáticas de Android están desactivadas. Las tipografías Sora y Manrope se incluyen en la app (SIL OFL 1.1).

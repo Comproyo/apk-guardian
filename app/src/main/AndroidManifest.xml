@@ -11,6 +11,13 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <!--
+        INTERNET: solo para descargar las listas de dominios peligrosos cuando tú pulsas «Actualizar»
+        (HTTPS, sin enviar datos del teléfono). ACCESS_NETWORK_STATE: leer el DNS de tu red.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -42,6 +49,16 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Protección web: VPN local que solo filtra consultas DNS. Android pide tu permiso al activarla. -->
+        <service
+            android:name=".core.web.WebProtectionService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
 
         <!-- Aviso del sistema cuando se instala, actualiza o elimina una aplicación. -->
         <receiver

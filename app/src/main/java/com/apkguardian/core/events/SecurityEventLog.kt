@@ -29,6 +29,7 @@ enum class SecurityEventType(val label: String) {
     RESTRICCION_CAMBIADA("Restricción del sistema modificada"),
     USB_DEPURACION_ACTIVADA("Depuración USB activada"),
     USB_DEPURACION_DESACTIVADA("Depuración USB desactivada"),
+    SITIO_BLOQUEADO("Sitio peligroso bloqueado"),
 }
 
 data class SecurityEvent(

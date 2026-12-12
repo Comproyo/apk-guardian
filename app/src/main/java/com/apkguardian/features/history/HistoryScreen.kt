@@ -47,6 +47,7 @@ private fun categoryOf(type: SecurityEventType): HistoryCategory = when (type) {
     SecurityEventType.ADMIN_ACTIVADO, SecurityEventType.ADMIN_DESACTIVACION_SOLICITADA,
     SecurityEventType.ADMIN_DESACTIVADO, SecurityEventType.RESTRICCION_CAMBIADA -> HistoryCategory.ADMINISTRACION
     SecurityEventType.USB_DEPURACION_ACTIVADA, SecurityEventType.USB_DEPURACION_DESACTIVADA -> HistoryCategory.USB
+    SecurityEventType.SITIO_BLOQUEADO -> HistoryCategory.WEB
 }
 
 private enum class PendingAction { EXPORTAR, BORRAR }

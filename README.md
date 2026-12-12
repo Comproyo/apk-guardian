@@ -1,7 +1,7 @@
 # APK Guardian
 Protección Android contra instalaciones no autorizadas, dentro de las capacidades oficiales de Android (sin root, sin restablecer de fábrica).
 
-Estado: **Etapa 6A de 9 – USB, modo infantil e historial**.
+Estado: **Etapa 6B de 9 – protección web**.
 
 ## Compilar con GitHub Actions
 1. Sube los cambios a la rama `main` (`actualizar.ps1`).
@@ -13,7 +13,10 @@ Estado: **Etapa 6A de 9 – USB, modo infantil e historial**.
 Android Studio, JDK 17, abrir la carpeta y ejecutar, o `gradle assembleDebug`.
 
 ## Permisos
-- `QUERY_ALL_PACKAGES`: ver las aplicaciones instaladas (Android lo concede al instalar).
+- `QUERY_ALL_PACKAGES`: ver las aplicaciones instaladas.
+- `INTERNET`: solo para descargar listas de dominios cuando pulsas «Actualizar».
+- `ACCESS_NETWORK_STATE`: leer el DNS de la red.
+- VPN local: solo si activas la protección web (Android pide autorización).
 
 ## Alcance honesto
 Sin Device Owner, la app supervisa e informa. El bloqueo real de instalaciones requiere Device Owner y no se simula.

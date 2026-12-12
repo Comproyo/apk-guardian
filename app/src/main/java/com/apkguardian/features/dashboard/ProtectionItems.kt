@@ -6,6 +6,7 @@ import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.compatibility.SystemChecks
 import com.apkguardian.core.security.AuthState
+import com.apkguardian.core.web.WebProtectionState
 import com.apkguardian.features.administration.AdminToggles
 import com.apkguardian.features.parental.isChildHomeActive
 import com.apkguardian.navigation.Routes
@@ -48,6 +49,7 @@ fun buildProtectionItems(
     val usb = SystemChecks.isUsbDebuggingEnabled(context)
     val debugBlocked = owner && dp.hasRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES)
     val childActive = isChildHomeActive(context)
+    val webRunning = WebProtectionState.running.value
 
     return listOf(
         ProtectionItem(
@@ -139,8 +141,11 @@ fun buildProtectionItems(
             route = Routes.CHILD_MODE,
         ),
         ProtectionItem(
-            "Protección web", "Se construye en la siguiente entrega.",
-            ProtectionStatus.NO_VERIFICADA, Routes.WEB,
+            title = "Protección web",
+            detail = if (webRunning) "Filtrando dominios peligrosos con una VPN local."
+            else "Apagada. Bloquea phishing y sitios de malware. Funciona con tus cuentas puestas.",
+            status = if (webRunning) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
+            route = Routes.WEB,
         ),
     )
 }

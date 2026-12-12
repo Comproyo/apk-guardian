@@ -42,6 +42,13 @@
   combínalo con la opción 2 o con Device Owner.
 - El historial exporta solo eventos de apps, administración y USB; nunca el PIN ni su verificador.
 
+## Protección web (Etapa 6B)
+- VPN local de solo-DNS. No intercepta HTTPS, no instala certificados y no redirige el tráfico normal.
+- Las listas se descargan por HTTPS y solo a petición; se limita su tamaño y se descartan entradas no válidas.
+- Las listas descargadas no pueden bloquear servicios esenciales (lista de seguridad interna). Lo que bloquees tú se respeta.
+- Límites: una sola VPN activa en Android; el DNS privado fijo y el «DNS seguro» del navegador saltan el filtro;
+  no se procesan consultas DNS sobre TCP.
+
 ## Limitaciones conocidas
 - El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android (requiere Device Owner).
 - Si se reinicia el teléfono y se adelanta el reloj, una espera por intentos fallidos puede acortarse.

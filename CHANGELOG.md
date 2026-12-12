@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## [0.6.1] - Etapa 6B: protección web
+- Filtrado DNS local con una VPN que solo recibe las consultas DNS (no lee ni descifra HTTPS, no instala certificados).
+- Listas públicas de dominios de malware (URLhaus) y phishing (Phishing Army), con direcciones de respaldo,
+  descargadas solo cuando pulsas «Actualizar». Servicios esenciales protegidos para no dejar el teléfono sin internet.
+- Lista negra y lista blanca propias; la blanca siempre gana. Apagar la protección pide el PIN.
+- Los dominios bloqueados se registran en el Historial (categoría Web).
+- Permisos nuevos: INTERNET (solo listas) y ACCESS_NETWORK_STATE.
+- Pruebas unitarias de filtro de dominios, lectura de listas y paquetes DNS.
+
 ## [0.6.0] - Etapa 6A: USB y ADB, modo infantil, historial
 - Protección USB y ADB: estado real de la depuración USB y de las opciones de desarrollador, acceso directo para apagarlas
   y registro de cada cambio (al abrir la app y mientras está abierta). Con Device Owner, bloqueo real con PIN.

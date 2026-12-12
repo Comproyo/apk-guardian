@@ -44,6 +44,7 @@ import com.apkguardian.features.modules.ModulesScreen
 import com.apkguardian.features.parental.ChildModeScreen
 import com.apkguardian.features.placeholder.ModuleInfoScreen
 import com.apkguardian.features.usb.UsbAdbScreen
+import com.apkguardian.features.webprotection.WebProtectionScreen
 import com.apkguardian.features.settings.SettingsScreen
 import com.apkguardian.features.setup.SetupScreen
 import com.apkguardian.features.welcome.WelcomeScreen
@@ -233,6 +234,13 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
             }
             composable(Routes.CHILD_MODE) {
                 ChildModeScreen(
+                    auth = auth,
+                    onBack = { navController.popBackStack() },
+                    onCreatePin = { navController.navigate(Routes.PIN_CREATE) },
+                )
+            }
+            composable(Routes.WEB) {
+                WebProtectionScreen(
                     auth = auth,
                     onBack = { navController.popBackStack() },
                     onCreatePin = { navController.navigate(Routes.PIN_CREATE) },

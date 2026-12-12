@@ -80,16 +80,7 @@ object Modules {
         ),
         ModuleInfo(
             Routes.WEB, "Protección web",
-            "Filtrado DNS local de dominios peligrosos.", Icons.Default.Share, 6, false,
-            willDo = listOf(
-                "Bloquear dominios de phishing y de distribución de APK maliciosos.",
-                "Listas blanca y negra personalizadas.",
-                "Funcionamiento local, sin interceptar HTTPS.",
-            ),
-            limits = listOf(
-                "Android permite una sola VPN activa: puede entrar en conflicto con otra VPN.",
-                "No bloquea todos los anuncios de todas las aplicaciones.",
-            ),
+            "Bloquea dominios de phishing y de malware.", Icons.Default.Share, 6, true,
         ),
         ModuleInfo(
             Routes.BACKUP, "Copias de seguridad",
