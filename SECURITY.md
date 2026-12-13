@@ -49,6 +49,12 @@
 - Límites: una sola VPN activa en Android; el DNS privado fijo y el «DNS seguro» del navegador saltan el filtro;
   no se procesan consultas DNS sobre TCP.
 
+## Segundo plano (Etapa 7)
+- Sin servicio permanente: WorkManager cada hora, solo con batería suficiente. Una revisión que falla no reintenta.
+- El estado «activa» se basa en la última ejecución real, no en que esté programada.
+- Los avisos están apagados por defecto, son locales y solo cubren eventos de importancia alta.
+- La reactivación de la protección web tras reiniciar solo ocurre si Android ya tiene el permiso de VPN concedido.
+
 ## Limitaciones conocidas
 - El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android (requiere Device Owner).
 - Si se reinicia el teléfono y se adelanta el reloj, una espera por intentos fallidos puede acortarse.

@@ -30,6 +30,7 @@ enum class SecurityEventType(val label: String) {
     USB_DEPURACION_ACTIVADA("Depuración USB activada"),
     USB_DEPURACION_DESACTIVADA("Depuración USB desactivada"),
     SITIO_BLOQUEADO("Sitio peligroso bloqueado"),
+    REINICIO("Teléfono reiniciado"),
 }
 
 data class SecurityEvent(
@@ -48,6 +49,8 @@ private object Keys {
     val lastRealtime = longPreferencesKey("last_realtime")
     val lastAdb = intPreferencesKey("last_adb")
     val lastAdbChange = longPreferencesKey("last_adb_change")
+    val lastAdmin = intPreferencesKey("last_admin")
+    val lastBackground = longPreferencesKey("last_background")
 }
 
 private const val MAX_EVENTS = 200
@@ -91,6 +94,19 @@ class SecurityEventLog(context: Context) {
     /** Borra los eventos de aplicaciones y administración. El registro de acceso se guarda aparte y no se borra. */
     suspend fun clearEvents() {
         store.edit { it.remove(Keys.events) }
+    }
+
+    /** Última vez que se ejecutó la revisión en segundo plano. */
+    val lastBackgroundRun: Flow<Long?> = data.map { it[Keys.lastBackground] }
+
+    suspend fun markBackgroundRun(timeMillis: Long) {
+        store.edit { it[Keys.lastBackground] = timeMillis }
+    }
+
+    suspend fun readLastAdmin(): Boolean? = store.data.first()[Keys.lastAdmin]?.let { it == 1 }
+
+    suspend fun writeLastAdmin(active: Boolean) {
+        store.edit { it[Keys.lastAdmin] = if (active) 1 else 0 }
     }
 
     suspend fun markRealtime(timeMillis: Long) {

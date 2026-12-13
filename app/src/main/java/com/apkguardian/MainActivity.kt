@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.apkguardian.core.apps.AppMonitor
+import com.apkguardian.core.background.BackgroundScheduler
 import com.apkguardian.core.compatibility.SettingsMonitor
 import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.core.preferences.ThemeMode
@@ -28,6 +29,7 @@ import com.apkguardian.features.authentication.LockGate
 import com.apkguardian.navigation.AppNavigation
 import com.apkguardian.navigation.Routes
 import com.apkguardian.ui.theme.GuardianTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -52,6 +54,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lifecycleScope.launch {
+            try {
+                if (prefs.periodicEnabled.first()) BackgroundScheduler.schedule(applicationContext)
+            } catch (e: Exception) { }
+        }
         setContent {
             val themeMode by prefs.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
             val authState: AuthState? by auth.state.collectAsState(initial = null)
@@ -103,6 +110,7 @@ class MainActivity : ComponentActivity() {
             try {
                 AppMonitor.sync(applicationContext, realtime = false)
                 SettingsMonitor.check(applicationContext)
+                SettingsMonitor.checkAdmin(applicationContext)
             } catch (e: Exception) {
                 // Si falla, se reintenta la próxima vez que se abra la app.
             }

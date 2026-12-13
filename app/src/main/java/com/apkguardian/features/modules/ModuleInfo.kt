@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -41,6 +42,10 @@ object Modules {
         ModuleInfo(
             Routes.DIAGNOSTICS, "Diagnóstico",
             "Datos reales del dispositivo y de la administración.", Icons.Default.Info, 2, true,
+        ),
+        ModuleInfo(
+            Routes.BACKGROUND, "Segundo plano y batería",
+            "Revisión periódica, avisos y guía por fabricante.", Icons.Default.PlayArrow, 7, true,
         ),
         ModuleInfo(
             Routes.ADMIN, "Administración avanzada",

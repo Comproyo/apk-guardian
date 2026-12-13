@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## [0.7.0] - Etapa 7: segundo plano
+- Revisión periódica con WorkManager (cada hora, solo con batería suficiente, sin internet y sin servicio permanente).
+- Recuperación tras reiniciar o actualizar: reprograma la revisión y reactiva la protección web si estaba encendida.
+- Avisos de seguridad opcionales (apagados por defecto) solo para eventos de importancia alta.
+- Vigilancia del administrador de dispositivo en cada revisión, además del aviso del sistema.
+- Pantalla «Segundo plano y batería»: estado real, revisar ahora, guía por fabricante y acceso a ajustes de batería y VPN.
+- Nuevo estado real en el Panel: «Vigilancia en segundo plano», que pasa a «LIMITADA POR EL FABRICANTE» solo con evidencia.
+- Permisos nuevos: RECEIVE_BOOT_COMPLETED y POST_NOTIFICATIONS (este último solo se pide si activas los avisos).
+- Documento `docs/BACKGROUND.md` con limitaciones de Doze y diferencias entre fabricantes.
+
 ## [0.6.1] - Etapa 6B: protección web
 - Filtrado DNS local con una VPN que solo recibe las consultas DNS (no lee ni descifra HTTPS, no instala certificados).
 - Listas públicas de dominios de malware (URLhaus) y phishing (Phishing Army), con direcciones de respaldo,

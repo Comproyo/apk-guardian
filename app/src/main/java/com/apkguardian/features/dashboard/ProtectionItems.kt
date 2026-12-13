@@ -1,8 +1,10 @@
 package com.apkguardian.features.dashboard
 
 import android.content.Context
+import android.os.Build
 import android.os.UserManager
 import com.apkguardian.core.admin.DevicePolicyController
+import com.apkguardian.core.background.BackgroundStatus
 import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.compatibility.SystemChecks
 import com.apkguardian.core.security.AuthState
@@ -10,6 +12,9 @@ import com.apkguardian.core.web.WebProtectionState
 import com.apkguardian.features.administration.AdminToggles
 import com.apkguardian.features.parental.isChildHomeActive
 import com.apkguardian.navigation.Routes
+
+/** Estado de la revisión periódica que viene de las preferencias y del registro. */
+data class BackgroundInfo(val enabled: Boolean, val lastRunMillis: Long?)
 
 /** Interruptor que realmente activa o desactiva la protección. */
 data class ToggleSpec(val checked: Boolean, val onChange: (Boolean) -> Unit)
@@ -34,6 +39,7 @@ fun buildProtectionItems(
     @Suppress("UNUSED_PARAMETER") refreshTick: Int,
     onTogglePin: (Boolean) -> Unit,
     adminToggles: AdminToggles?,
+    background: BackgroundInfo,
 ): List<ProtectionItem> {
     val dp = DevicePolicyController(context)
     val owner = dp.isDeviceOwner()
@@ -50,6 +56,13 @@ fun buildProtectionItems(
     val debugBlocked = owner && dp.hasRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES)
     val childActive = isChildHomeActive(context)
     val webRunning = WebProtectionState.running.value
+    val backgroundState = BackgroundStatus.evaluate(
+        enabled = background.enabled,
+        lastRunMillis = background.lastRunMillis,
+        nowMillis = System.currentTimeMillis(),
+        aggressiveManufacturer = SystemChecks.manufacturerMayLimitBackground(Build.MANUFACTURER.orEmpty()),
+        ignoringBatteryOptimizations = SystemChecks.isIgnoringBatteryOptimizations(context),
+    )
 
     return listOf(
         ProtectionItem(
@@ -76,6 +89,12 @@ fun buildProtectionItems(
                 if (realtimeVerified) "verificado." else "sin verificar todavía.",
             status = if (realtimeVerified) ProtectionStatus.ACTIVADA else ProtectionStatus.NO_VERIFICADA,
             route = Routes.INSTALL_BLOCK,
+        ),
+        ProtectionItem(
+            title = "Vigilancia en segundo plano",
+            detail = backgroundState.detail,
+            status = backgroundState.status,
+            route = Routes.BACKGROUND,
         ),
         ProtectionItem(
             title = "Bloqueo de instalaciones",

@@ -1,7 +1,7 @@
 # APK Guardian
 Protección Android contra instalaciones no autorizadas, dentro de las capacidades oficiales de Android (sin root, sin restablecer de fábrica).
 
-Estado: **Etapa 6B de 9 – protección web**.
+Estado: **Etapa 7 de 9 – segundo plano**.
 
 ## Compilar con GitHub Actions
 1. Sube los cambios a la rama `main` (`actualizar.ps1`).
@@ -17,6 +17,8 @@ Android Studio, JDK 17, abrir la carpeta y ejecutar, o `gradle assembleDebug`.
 - `INTERNET`: solo para descargar listas de dominios cuando pulsas «Actualizar».
 - `ACCESS_NETWORK_STATE`: leer el DNS de la red.
 - VPN local: solo si activas la protección web (Android pide autorización).
+- `RECEIVE_BOOT_COMPLETED`: recuperar las tareas tras reiniciar.
+- `POST_NOTIFICATIONS`: solo si activas los avisos.
 
 ## Alcance honesto
 Sin Device Owner, la app supervisa e informa. El bloqueo real de instalaciones requiere Device Owner y no se simula.
@@ -26,3 +28,6 @@ Las pruebas unitarias se ejecutan en GitHub Actions (`gradle testDebugUnitTest`)
 
 ## Device Owner
 Ver `docs/DEVICE_OWNER.md`. Se activa con `tools/activar-device-owner.ps1`; APK Guardian nunca lo hace por su cuenta.
+
+## Segundo plano
+Ver `docs/BACKGROUND.md`.

@@ -31,6 +31,7 @@ import com.apkguardian.features.authentication.PinChangeScreen
 import com.apkguardian.features.authentication.PinCreateScreen
 import com.apkguardian.features.administration.AdminScreen
 import com.apkguardian.features.appmanagement.AppDetailScreen
+import com.apkguardian.features.background.BackgroundScreen
 import com.apkguardian.features.appmanagement.AppListScreen
 import com.apkguardian.features.dashboard.DashboardScreen
 import com.apkguardian.features.installation.InstallationScreen
@@ -245,6 +246,9 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
                     onBack = { navController.popBackStack() },
                     onCreatePin = { navController.navigate(Routes.PIN_CREATE) },
                 )
+            }
+            composable(Routes.BACKGROUND) {
+                BackgroundScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.ADMIN) {
                 AdminScreen(

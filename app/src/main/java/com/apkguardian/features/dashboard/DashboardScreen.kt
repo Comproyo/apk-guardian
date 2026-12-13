@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.compatibility.StatusGroup
 import com.apkguardian.core.events.SecurityEventLog
+import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.core.security.AuthState
 import com.apkguardian.features.administration.rememberAdminToggles
@@ -68,7 +69,12 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
         onChanged = { refresh += 1 },
         onMessage = { message = it },
     )
-    val items = buildProtectionItems(context, authState, lastRealtime != null, refresh, toggle, adminToggles)
+    val lastBackground: Long? by log.lastBackgroundRun.collectAsState(initial = null)
+    val periodicEnabled by remember { AppPreferences(context) }.periodicEnabled.collectAsState(initial = true)
+    val items = buildProtectionItems(
+        context, authState, lastRealtime != null, refresh, toggle, adminToggles,
+        BackgroundInfo(periodicEnabled, lastBackground),
+    )
     val active = items.count { it.status.group == StatusGroup.ACTIVA }
     val limited = items.count { it.status.group == StatusGroup.LIMITADA }
     val inactive = items.count { it.status.group == StatusGroup.INACTIVA }

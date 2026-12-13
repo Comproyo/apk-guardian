@@ -15,13 +15,13 @@ import kotlinx.coroutines.launch
 class AdminReceiver : DeviceAdminReceiver() {
 
     override fun onEnabled(context: Context, intent: Intent) {
-        record(context, SecurityEventType.ADMIN_ACTIVADO, "APK Guardian quedó como administrador.", Importance.INFO)
+        record(context, SecurityEventType.ADMIN_ACTIVADO, "APK Guardian quedó como administrador.", Importance.INFO, true)
     }
 
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence {
         record(
             context, SecurityEventType.ADMIN_DESACTIVACION_SOLICITADA,
-            "Alguien abrió la pantalla para desactivar el administrador.", Importance.ALTA,
+            "Alguien abrió la pantalla para desactivar el administrador.", Importance.ALTA, null,
         )
         return "Si desactivas APK Guardian como administrador, se podrá desinstalar con facilidad y se perderá esta protección."
     }
@@ -29,18 +29,18 @@ class AdminReceiver : DeviceAdminReceiver() {
     override fun onDisabled(context: Context, intent: Intent) {
         record(
             context, SecurityEventType.ADMIN_DESACTIVADO,
-            "APK Guardian dejó de ser administrador.", Importance.ALTA,
+            "APK Guardian dejó de ser administrador.", Importance.ALTA, false,
         )
     }
 
-    private fun record(context: Context, type: SecurityEventType, detail: String, importance: Importance) {
+    private fun record(context: Context, type: SecurityEventType, detail: String, importance: Importance, adminActive: Boolean?) {
         val pending = goAsync()
         val appContext = context.applicationContext
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                SecurityEventLog(appContext).append(
-                    listOf(SecurityEvent(System.currentTimeMillis(), type, "", "", detail, importance, false))
-                )
+                val log = SecurityEventLog(appContext)
+                log.append(listOf(SecurityEvent(System.currentTimeMillis(), type, "", "", detail, importance, false)))
+                if (adminActive != null) log.writeLastAdmin(adminActive)
             } finally {
                 pending.finish()
             }

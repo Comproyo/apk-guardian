@@ -21,6 +21,8 @@ class AppPreferences(context: Context) {
     private object Keys {
         val SETUP_DONE = booleanPreferencesKey("setup_done")
         val THEME = stringPreferencesKey("theme_mode")
+        val PERIODIC = booleanPreferencesKey("periodic_check")
+        val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
     }
 
     private val safeData = store.data.catch { e ->
@@ -32,6 +34,20 @@ class AppPreferences(context: Context) {
     val themeMode: Flow<ThemeMode> = safeData.map { prefs ->
         prefs[Keys.THEME]?.let { name -> ThemeMode.values().firstOrNull { it.name == name } }
             ?: ThemeMode.SYSTEM
+    }
+
+    /** Revisión periódica en segundo plano. Encendida por defecto. */
+    val periodicEnabled: Flow<Boolean> = safeData.map { it[Keys.PERIODIC] ?: true }
+
+    /** Avisos de seguridad. Apagados por defecto hasta que el usuario los active. */
+    val notificationsEnabled: Flow<Boolean> = safeData.map { it[Keys.NOTIFICATIONS] ?: false }
+
+    suspend fun setPeriodicEnabled(value: Boolean) {
+        store.edit { it[Keys.PERIODIC] = value }
+    }
+
+    suspend fun setNotificationsEnabled(value: Boolean) {
+        store.edit { it[Keys.NOTIFICATIONS] = value }
     }
 
     suspend fun setSetupDone(value: Boolean) {

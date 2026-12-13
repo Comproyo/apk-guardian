@@ -21,7 +21,10 @@ object AppMonitor {
     private const val MAX_EVENTS_PER_SYNC = 30
 
     /** Devuelve cuántos eventos nuevos se registraron. [realtime] = lo disparó un aviso del sistema. */
-    suspend fun sync(context: Context, realtime: Boolean): Int = mutex.withLock {
+    suspend fun sync(context: Context, realtime: Boolean): Int = syncEvents(context, realtime).size
+
+    /** Igual que [sync], pero devuelve los eventos registrados (para decidir si avisar). */
+    suspend fun syncEvents(context: Context, realtime: Boolean): List<SecurityEvent> = mutex.withLock {
         withContext(Dispatchers.Default) {
             val log = SecurityEventLog(context)
             val now = System.currentTimeMillis()
@@ -40,7 +43,7 @@ object AppMonitor {
                         )
                     )
                 )
-                return@withContext 0
+                return@withContext emptyList<SecurityEvent>()
             }
 
             val events = mutableListOf<SecurityEvent>()
@@ -64,8 +67,9 @@ object AppMonitor {
             }
 
             log.writeSnapshot(current)
-            log.append(events.take(MAX_EVENTS_PER_SYNC))
-            events.size
+            val appended = events.take(MAX_EVENTS_PER_SYNC)
+            log.append(appended)
+            appended
         }
     }
 

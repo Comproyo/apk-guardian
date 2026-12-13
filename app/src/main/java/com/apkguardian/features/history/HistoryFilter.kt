@@ -9,6 +9,7 @@ enum class HistoryCategory(val label: String) {
     ADMINISTRACION("Administración"),
     USB("USB y ADB"),
     WEB("Web"),
+    SISTEMA("Sistema"),
 }
 
 data class HistoryItem(
