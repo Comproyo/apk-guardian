@@ -1,7 +1,10 @@
 # APK Guardian
 Protección Android contra instalaciones no autorizadas, dentro de las capacidades oficiales de Android (sin root, sin restablecer de fábrica).
 
-Estado: **Etapa 8 de 9 – diagnóstico, copias y base de datos**.
+Estado: **Etapa 9 preparada (sin finalizar) – firma y publicación**. Versión 0.9.0.
+
+## Firma y publicación
+Ver `docs/PUBLICAR.md`. Primero, una sola vez: `tools\configurar-firma.cmd`.
 
 ## Compilar con GitHub Actions
 1. Sube los cambios a la rama `main` (`actualizar.ps1`).
@@ -34,3 +37,6 @@ Ver `docs/BACKGROUND.md`.
 
 ## Pruebas y compatibilidad
 Ver `docs/PRUEBAS.md` y `docs/COMPATIBILIDAD.md`.
+
+## Versiones
+Ver `docs/VERSIONES.md` y `CHANGELOG.md`.

@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.UserManager
 import com.apkguardian.core.admin.AdminRestrictions
 import com.apkguardian.core.admin.DevicePolicyController
+import com.apkguardian.core.apps.AppScanner
 import com.apkguardian.core.background.BackgroundStatus
 import com.apkguardian.core.background.Notifier
 import com.apkguardian.core.events.SecurityEventLog
@@ -39,6 +40,13 @@ object DiagnosticsCollector {
         "desconocida"
     }
 
+    /** Huella abreviada de la firma de la app. Si cambia entre versiones, Android no deja instalar encima. */
+    private fun signatureOf(context: Context): String {
+        val fingerprint = AppScanner.installedCerts(context, context.packageName)?.firstOrNull()
+            ?: return "No disponible"
+        return fingerprint.take(29) + "…"
+    }
+
     suspend fun collect(context: Context): DiagnosticsResult {
         val pm = context.packageManager
         val dp = DevicePolicyController(context)
@@ -60,6 +68,7 @@ object DiagnosticsCollector {
             "Nivel de API" to info.apiLevel.toString(),
             "Parche de seguridad" to (Build.VERSION.SECURITY_PATCH ?: "desconocido"),
             "Opciones de desarrollador" to when (dev) { true -> "Habilitadas"; false -> "Deshabilitadas"; null -> "No accesible" },
+            "Firma de APK Guardian (SHA-256)" to signatureOf(context),
         )
 
         val items = mutableListOf<DiagnosticItem>()

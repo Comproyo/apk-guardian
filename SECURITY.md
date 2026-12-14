@@ -62,6 +62,13 @@
 - El historial usa Room. Cada cambio de esquema sube la versión y trae su migración; no se usa borrado destructivo.
 - El registro de intentos de PIN se guarda aparte y no se puede borrar desde la app.
 
+## Firma y publicación (Etapa 9)
+- La clave de firma se genera dentro de GitHub y se guarda solo como secreto del repositorio; nunca se sube al código.
+  Cada compilación falla si encuentra un archivo de claves (`.jks`, `.keystore`, `.p12`, `.pfx`) en el repositorio.
+- El archivo temporal con la clave dura un día y el asistente lo borra. El respaldo local es responsabilidad del propietario.
+- El flujo de publicación verifica la firma con `apksigner` y publica la huella SHA-256 del APK.
+- Si la clave se pierde o se filtra, hay que generar una nueva y desinstalar una vez en cada teléfono.
+
 ## Limitaciones conocidas
 - El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android (requiere Device Owner).
 - Si se reinicia el teléfono y se adelanta el reloj, una espera por intentos fallidos puede acortarse.

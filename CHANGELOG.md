@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## [0.9.0] - Etapa 9 (preparada, sin finalizar)
+- Firma permanente de la app. La clave la genera GitHub una sola vez (`tools/configurar-firma.cmd`), se guarda como secreto
+  del repositorio y nunca pasa por el código. Todas las compilaciones, debug y release, se firman con la misma clave, así que
+  cada versión se instala encima de la anterior.
+- Publicación de versiones: al subir una etiqueta `vX.Y.Z` se compila el APK release (R8), se verifica la firma y se crea
+  la publicación con su huella SHA-256. Las versiones 0.x se marcan como pre-release.
+- Cada compilación muestra la huella de la firma, falla si hay un archivo de claves en el repositorio y comprueba sin bloquear
+  que la versión release compila.
+- La app muestra la huella de su firma en Diagnóstico.
+- Documentación: `docs/PUBLICAR.md` (firmar, publicar y actualizar) y `docs/VERSIONES.md`.
+- El proyecto sigue abierto: la versión final 1.0.0 queda reservada.
+
 ## [0.8.0] - Etapa 8: diagnóstico, copias y base de datos
 - Diagnóstico completo: dispositivo, parche de seguridad y 16 funciones, cada una con uno de los estados oficiales.
   Botón para compartir un informe sin PIN ni cuentas.

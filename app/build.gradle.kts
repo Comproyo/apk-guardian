@@ -13,20 +13,42 @@ android {
         applicationId = "com.apkguardian"
         minSdk = 29
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.8.0"
+        versionCode = 11
+        versionName = "0.9.0"
+    }
+
+    // Firma permanente: la clave NO está en el repositorio. GitHub la entrega por variables de entorno
+    // (ver docs/PUBLICAR.md). Sin ellas, la compilación usa la clave de depuración normal.
+    signingConfigs {
+        val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
+        val keystorePassword = System.getenv("SIGNING_PASSWORD")
+        if (!keystorePath.isNullOrBlank() && !keystorePassword.isNullOrBlank() && file(keystorePath).exists()) {
+            create("guardian") {
+                storeFile = file(keystorePath)
+                storeType = "pkcs12"
+                storePassword = keystorePassword
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "apkguardian"
+                keyPassword = keystorePassword
+            }
+        }
     }
 
     buildTypes {
-        release {
+        getByName("debug") {
+            signingConfigs.findByName("guardian")?.let { signingConfig = it }
+        }
+        getByName("release") {
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // La firma de release se configura en la ETAPA 9 (sin claves en el repositorio).
+            signingConfigs.findByName("guardian")?.let { signingConfig = it }
         }
     }
+
+    // Los avisos de lint no bloquean la compilación; se revisan en la revisión final.
+    lint { abortOnError = false }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

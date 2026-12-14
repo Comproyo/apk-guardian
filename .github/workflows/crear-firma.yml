@@ -1,0 +1,35 @@
+name: Crear clave de firma
+
+# Se ejecuta UNA sola vez, desde tools/configurar-firma.cmd. Genera la clave dentro de GitHub, sin que
+# pase por el repositorio, y la deja 1 día como archivo privado para que el asistente la guarde como secreto.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crear:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generar la clave
+        run: |
+          set -euo pipefail
+          PASS=$(openssl rand -hex 16)
+          echo "::add-mask::$PASS"
+          keytool -genkeypair -keystore firma.p12 -storetype PKCS12 \
+            -alias apkguardian -keyalg RSA -keysize 4096 -validity 10950 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=APK Guardian, O=APK Guardian, C=PE"
+          base64 -w0 firma.p12 > firma.b64.txt
+          printf '%s' "$PASS" > clave.txt
+          rm firma.p12
+
+      - name: Guardar un día (privado)
+        uses: actions/upload-artifact@v5
+        with:
+          name: apk-guardian-firma
+          path: |
+            firma.b64.txt
+            clave.txt
+          retention-days: 1
