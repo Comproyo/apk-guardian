@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## [0.8.0] - Etapa 8: diagnóstico, copias y base de datos
+- Diagnóstico completo: dispositivo, parche de seguridad y 16 funciones, cada una con uno de los estados oficiales.
+  Botón para compartir un informe sin PIN ni cuentas.
+- Copias de seguridad: crear y restaurar ajustes, apps permitidas del modo infantil y listas web, con huella de integridad,
+  validación estricta y PIN. No incluyen PIN, código de emergencia ni claves.
+- Historial migrado a una base de datos Room (hasta 1000 eventos). Los eventos antiguos se migran solos. Sin borrado destructivo.
+- Versionado semántico (`SemVer`) y guía de pruebas físicas (`docs/PRUEBAS.md`) y de compatibilidad (`docs/COMPATIBILIDAD.md`).
+- Pruebas unitarias de copias, informe y versionado.
+
 ## [0.7.0] - Etapa 7: segundo plano
 - Revisión periódica con WorkManager (cada hora, solo con batería suficiente, sin internet y sin servicio permanente).
 - Recuperación tras reiniciar o actualizar: reprograma la revisión y reactiva la protección web si estaba encendida.

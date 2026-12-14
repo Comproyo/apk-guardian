@@ -2,16 +2,23 @@ package com.apkguardian.core.events
 
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.apkguardian.core.database.GuardianDatabase
+import com.apkguardian.core.database.SecurityEventEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 
 private val Context.securityStore by preferencesDataStore(name = "guardian_security")
@@ -44,7 +51,8 @@ data class SecurityEvent(
 )
 
 private object Keys {
-    val events = stringPreferencesKey("events")
+    val legacyEvents = stringPreferencesKey("events")
+    val eventsMigrated = booleanPreferencesKey("events_migrated_to_room")
     val snapshot = stringPreferencesKey("snapshot")
     val lastRealtime = longPreferencesKey("last_realtime")
     val lastAdb = intPreferencesKey("last_adb")
@@ -53,30 +61,62 @@ private object Keys {
     val lastBackground = longPreferencesKey("last_background")
 }
 
-private const val MAX_EVENTS = 200
+private const val MAX_EVENTS = 1000
+private val migrationLock = Mutex()
 
 /**
- * Registro local (últimos 200 eventos) y copia de las apps de usuario conocidas.
- * En la Etapa 6 se migrará a Room con filtros, búsqueda y exportación.
+ * Historial de seguridad. Los eventos viven en Room (hasta 1000); los datos pequeños de estado
+ * (última revisión, copia de apps conocidas…) siguen en DataStore.
+ * Al primer uso, los eventos antiguos guardados en DataStore pasan a Room sin perderse.
  */
 class SecurityEventLog(context: Context) {
-    private val store = context.applicationContext.securityStore
+    private val appContext = context.applicationContext
+    private val store = appContext.securityStore
 
     private val data: Flow<Preferences> = store.data.catch { e ->
         if (e is IOException) emit(emptyPreferences()) else throw e
     }
 
-    val events: Flow<List<SecurityEvent>> = data.map { parse(it[Keys.events].orEmpty()) }
+    private fun dao() = GuardianDatabase.get(appContext).events()
+
+    val events: Flow<List<SecurityEvent>> = flow {
+        ensureMigrated()
+        emitAll(dao().observe(MAX_EVENTS).map { rows -> rows.mapNotNull { it.toModel() } })
+    }
+
+    suspend fun append(newEvents: List<SecurityEvent>) {
+        if (newEvents.isEmpty()) return
+        ensureMigrated()
+        dao().insertAll(newEvents.map { it.toEntity() })
+        dao().trim(MAX_EVENTS)
+    }
+
+    /** Borra los eventos de aplicaciones, administración, USB y web. El registro de acceso se guarda aparte y no se borra. */
+    suspend fun clearEvents() {
+        ensureMigrated()
+        dao().clear()
+    }
+
+    private suspend fun ensureMigrated() {
+        migrationLock.withLock {
+            val prefs = store.data.first()
+            if (prefs[Keys.eventsMigrated] == true) return
+            val legacy = parseLegacy(prefs[Keys.legacyEvents].orEmpty())
+            if (legacy.isNotEmpty()) dao().insertAll(legacy.map { it.toEntity() })
+            store.edit { p ->
+                p.remove(Keys.legacyEvents)
+                p[Keys.eventsMigrated] = true
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ Estado pequeño
 
     /** Momento del último aviso real recibido del sistema (verifica que el receptor funciona). */
     val lastRealtime: Flow<Long?> = data.map { it[Keys.lastRealtime] }
 
-    suspend fun append(newEvents: List<SecurityEvent>) {
-        if (newEvents.isEmpty()) return
-        store.edit { p ->
-            val lines = p[Keys.events].orEmpty().lines().filter { it.isNotBlank() }
-            p[Keys.events] = (lines + newEvents.map(::encode)).takeLast(MAX_EVENTS).joinToString("\n")
-        }
+    suspend fun markRealtime(timeMillis: Long) {
+        store.edit { it[Keys.lastRealtime] = timeMillis }
     }
 
     /** Momento del último cambio de la depuración USB que se detectó. */
@@ -91,11 +131,6 @@ class SecurityEventLog(context: Context) {
         }
     }
 
-    /** Borra los eventos de aplicaciones y administración. El registro de acceso se guarda aparte y no se borra. */
-    suspend fun clearEvents() {
-        store.edit { it.remove(Keys.events) }
-    }
-
     /** Última vez que se ejecutó la revisión en segundo plano. */
     val lastBackgroundRun: Flow<Long?> = data.map { it[Keys.lastBackground] }
 
@@ -107,10 +142,6 @@ class SecurityEventLog(context: Context) {
 
     suspend fun writeLastAdmin(active: Boolean) {
         store.edit { it[Keys.lastAdmin] = if (active) 1 else 0 }
-    }
-
-    suspend fun markRealtime(timeMillis: Long) {
-        store.edit { it[Keys.lastRealtime] = timeMillis }
     }
 
     /** null si todavía no existe una primera revisión. */
@@ -135,14 +166,23 @@ class SecurityEventLog(context: Context) {
         }
     }
 
+    // ------------------------------------------------------------ Conversiones
+
     private fun clean(text: String): String = text.replace('|', ' ').replace('\n', ' ').replace('\r', ' ')
 
-    private fun encode(e: SecurityEvent): String = listOf(
-        e.timeMillis.toString(), e.type.name, clean(e.packageName), clean(e.appLabel),
-        clean(e.detail), e.importance.name, if (e.realtime) "1" else "0",
-    ).joinToString("|")
+    private fun SecurityEvent.toEntity() = SecurityEventEntity(
+        timeMillis = timeMillis, type = type.name, packageName = packageName, appLabel = appLabel,
+        detail = detail, importance = importance.name, realtime = realtime,
+    )
 
-    private fun parse(raw: String): List<SecurityEvent> =
+    private fun SecurityEventEntity.toModel(): SecurityEvent? {
+        val eventType = SecurityEventType.values().firstOrNull { it.name == type } ?: return null
+        val level = Importance.values().firstOrNull { it.name == importance } ?: Importance.INFO
+        return SecurityEvent(timeMillis, eventType, packageName, appLabel, detail, level, realtime)
+    }
+
+    /** Formato antiguo (una línea por evento, del más viejo al más nuevo). */
+    private fun parseLegacy(raw: String): List<SecurityEvent> =
         raw.lines().mapNotNull { line ->
             val p = line.split("|")
             if (p.size != 7) return@mapNotNull null
@@ -150,5 +190,5 @@ class SecurityEventLog(context: Context) {
             val type = SecurityEventType.values().firstOrNull { it.name == p[1] } ?: return@mapNotNull null
             val importance = Importance.values().firstOrNull { it.name == p[5] } ?: Importance.INFO
             SecurityEvent(time, type, p[2], p[3], p[4], importance, p[6] == "1")
-        }.reversed()
+        }
 }

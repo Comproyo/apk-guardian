@@ -89,14 +89,7 @@ object Modules {
         ),
         ModuleInfo(
             Routes.BACKUP, "Copias de seguridad",
-            "Exportar y restaurar configuración.", Icons.Default.Refresh, 9, false,
-            willDo = listOf(
-                "Exportar configuración y registros.",
-                "Validar la integridad de las copias.",
-            ),
-            limits = listOf(
-                "Las copias nunca contienen el PIN ni claves privadas.",
-            ),
+            "Guardar y restaurar tus ajustes con verificación.", Icons.Default.Refresh, 8, true,
         ),
     )
 }

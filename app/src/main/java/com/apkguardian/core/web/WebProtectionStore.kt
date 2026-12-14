@@ -69,6 +69,17 @@ class WebProtectionStore(context: Context) {
         store.edit { p -> p[key] = (p[key] ?: emptySet()) - domain }
     }
 
+    suspend fun replaceUserLists(blocked: Set<String>, allowed: Set<String>) {
+        store.edit { p ->
+            p[userBlockedKey] = blocked
+            p[userAllowedKey] = allowed
+        }
+    }
+
+    suspend fun setEnabledSources(ids: Set<String>) {
+        store.edit { p -> p[enabledSourcesKey] = ids }
+    }
+
     suspend fun setSourceEnabled(id: String, enabled: Boolean) {
         store.edit { p ->
             val current = p[enabledSourcesKey] ?: defaultSources()

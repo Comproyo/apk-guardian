@@ -21,9 +21,12 @@ La revisión periódica se hace dentro del teléfono, sin internet. Solo lee la 
 
 ## Datos guardados en el dispositivo
 - Preferencias, verificadores del PIN y del código de emergencia (nunca el PIN ni el código) y 50 eventos de acceso.
-- Copia de nombres de apps de usuario para detectar cambios, y los últimos 200 eventos de seguridad.
+- Copia de nombres de apps de usuario para detectar cambios, y hasta 1000 eventos de seguridad en una base de datos local.
 - Apps permitidas del Modo infantil y tus listas de dominios (negra y blanca).
 - Las listas descargadas (archivos de dominios).
+
+## Copias de seguridad e informe de diagnóstico
+Las copias se guardan donde tú elijas y sin PIN ni claves. El informe de diagnóstico se comparte solo si tú pulsas el botón, y no incluye PIN, cuentas ni lista de apps.
 
 ## Análisis de APK
 El archivo se copia a la caché temporal solo para leer su manifiesto y se borra al terminar. El botón de VirusTotal abre tu

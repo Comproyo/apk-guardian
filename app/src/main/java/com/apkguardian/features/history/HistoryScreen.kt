@@ -206,8 +206,7 @@ fun HistoryScreen(auth: AuthRepository) {
             ) { Text("Borrar") }
         }
         Text(
-            "Se guardan los últimos 200 eventos. La exportación comparte un texto CSV con lo que ves filtrado. " +
-                "Una base de datos con migraciones llegará en la etapa final.",
+            "Se guardan hasta 1000 eventos en una base de datos local. La exportación comparte un texto CSV con lo que ves filtrado.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

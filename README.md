@@ -1,7 +1,7 @@
 # APK Guardian
 Protección Android contra instalaciones no autorizadas, dentro de las capacidades oficiales de Android (sin root, sin restablecer de fábrica).
 
-Estado: **Etapa 7 de 9 – segundo plano**.
+Estado: **Etapa 8 de 9 – diagnóstico, copias y base de datos**.
 
 ## Compilar con GitHub Actions
 1. Sube los cambios a la rama `main` (`actualizar.ps1`).
@@ -31,3 +31,6 @@ Ver `docs/DEVICE_OWNER.md`. Se activa con `tools/activar-device-owner.ps1`; APK 
 
 ## Segundo plano
 Ver `docs/BACKGROUND.md`.
+
+## Pruebas y compatibilidad
+Ver `docs/PRUEBAS.md` y `docs/COMPATIBILIDAD.md`.

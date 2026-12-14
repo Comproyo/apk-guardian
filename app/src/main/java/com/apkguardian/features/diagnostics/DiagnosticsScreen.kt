@@ -1,111 +1,101 @@
 package com.apkguardian.features.diagnostics
 
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.apkguardian.core.admin.DevicePolicyController
-import com.apkguardian.core.compatibility.DeviceInfo
-import com.apkguardian.core.compatibility.SystemChecks
+import com.apkguardian.core.compatibility.DiagnosticsCollector
+import com.apkguardian.core.compatibility.DiagnosticsFormatter
+import com.apkguardian.core.compatibility.DiagnosticsResult
 import com.apkguardian.ui.components.DetailScaffold
 import com.apkguardian.ui.components.GuardianCard
 import com.apkguardian.ui.components.InfoRow
 import com.apkguardian.ui.components.SectionTitle
-
-private fun yesNo(value: Boolean?, yes: String, no: String): String = when (value) {
-    true -> yes
-    false -> no
-    null -> "No accesible"
-}
+import com.apkguardian.ui.components.StatusBadge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun DiagnosticsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    var refresh by remember { mutableStateOf(0) }
-    val info = remember(refresh) { DeviceInfo.read() }
+    var refresh by remember { mutableIntStateOf(0) }
+    var result by remember { mutableStateOf<DiagnosticsResult?>(null) }
+
+    LaunchedEffect(refresh) {
+        result = null
+        result = withContext(Dispatchers.Default) { DiagnosticsCollector.collect(context) }
+    }
+
+    fun share(r: DiagnosticsResult) {
+        val text = DiagnosticsFormatter.report(
+            appVersion = r.appVersion,
+            generatedAt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date()),
+            device = r.device,
+            items = r.items,
+        )
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Diagnóstico de APK Guardian")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        try {
+            context.startActivity(Intent.createChooser(send, "Compartir diagnóstico"))
+        } catch (e: Exception) { }
+    }
 
     DetailScaffold("Diagnóstico", onBack) {
         Text(
-            "Lectura directa del sistema. Ningún valor es simulado.",
+            "Lectura directa del sistema. Ningún valor es simulado y el informe no incluye tu PIN ni tus cuentas.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-
-        SectionTitle("Dispositivo")
-        GuardianCard {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                InfoRow("Fabricante", info.manufacturer)
-                InfoRow("Modelo", info.model)
-                InfoRow("Versión de Android", info.androidRelease)
-                InfoRow("Nivel de API", info.apiLevel.toString())
-                InfoRow("Compatibilidad", if (info.isSupported) "Compatible (Android 10 o superior)" else "No compatible")
+        val r = result
+        if (r == null) {
+            CircularProgressIndicator()
+        } else {
+            SectionTitle("Dispositivo")
+            GuardianCard {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    InfoRow("Versión de APK Guardian", r.appVersion)
+                    r.device.forEach { (label, value) -> InfoRow(label, value) }
+                }
             }
-        }
 
-        SectionTitle("Administración")
-        GuardianCard {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                InfoRow(
-                    "Administración de dispositivos",
-                    yesNo(remember(refresh) { SystemChecks.isDevicePolicyAvailable(context) }, "Disponible", "No disponible"),
-                )
-                InfoRow(
-                    "Device Owner",
-                    yesNo(remember(refresh) { SystemChecks.isDeviceOwner(context) }, "Activo", "No activo"),
-                )
-                InfoRow(
-                    "Administrador de dispositivo (esta app)",
-                    yesNo(remember(refresh) { DevicePolicyController(context).isAdminActive() }, "Activo", "No activo"),
-                )
+            SectionTitle("Funciones")
+            r.items.forEach { item ->
+                GuardianCard {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(item.name, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            item.detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        StatusBadge(item.status)
+                    }
+                }
             }
-        }
 
-        SectionTitle("Depuración")
-        GuardianCard {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                InfoRow(
-                    "Opciones de desarrollador",
-                    yesNo(remember(refresh) { SystemChecks.isDeveloperOptionsEnabled(context) }, "Habilitadas", "Deshabilitadas"),
-                )
-                InfoRow(
-                    "Depuración USB",
-                    yesNo(remember(refresh) { SystemChecks.isUsbDebuggingEnabled(context) }, "Habilitada", "Deshabilitada"),
-                )
-            }
+            Button(onClick = { share(r) }, modifier = Modifier.fillMaxWidth()) { Text("Compartir informe") }
         }
-
-        SectionTitle("Batería")
-        GuardianCard {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                InfoRow(
-                    "Esta aplicación",
-                    yesNo(
-                        remember(refresh) { SystemChecks.isIgnoringBatteryOptimizations(context) },
-                        "Sin optimización de batería",
-                        "Sujeta a optimización del sistema",
-                    ),
-                )
-                InfoRow(
-                    "Gestión del fabricante",
-                    if (SystemChecks.manufacturerMayLimitBackground(info.manufacturer))
-                        "Posible limitación propia (no verificable)"
-                    else "No verificada",
-                )
-            }
-        }
-
-        OutlinedButton(onClick = { refresh += 1 }, modifier = Modifier.fillMaxWidth()) {
-            Text("Actualizar")
-        }
+        OutlinedButton(onClick = { refresh += 1 }, modifier = Modifier.fillMaxWidth()) { Text("Actualizar") }
     }
 }

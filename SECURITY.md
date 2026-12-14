@@ -55,6 +55,13 @@
 - Los avisos están apagados por defecto, son locales y solo cubren eventos de importancia alta.
 - La reactivación de la protección web tras reiniciar solo ocurre si Android ya tiene el permiso de VPN concedido.
 
+## Copias de seguridad y base de datos (Etapa 8)
+- Las copias nunca contienen el PIN, el código de emergencia ni claves; llevan una huella SHA-256 y se validan campo por campo.
+  No están cifradas: guárdalas en un lugar privado.
+- Crear o restaurar una copia exige el PIN. Una copia de una versión más nueva se rechaza.
+- El historial usa Room. Cada cambio de esquema sube la versión y trae su migración; no se usa borrado destructivo.
+- El registro de intentos de PIN se guarda aparte y no se puede borrar desde la app.
+
 ## Limitaciones conocidas
 - El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android (requiere Device Owner).
 - Si se reinicia el teléfono y se adelanta el reloj, una espera por intentos fallidos puede acortarse.
