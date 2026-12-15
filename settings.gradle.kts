@@ -1,6 +1,8 @@
 pluginManagement {
     repositories {
         google()
+        // Espejo oficial de Google de Maven Central: evita los límites de descargas (error 429).
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         gradlePluginPortal()
     }

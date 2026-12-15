@@ -40,8 +40,14 @@ jobs:
           echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/firma.p12" >> "$GITHUB_ENV"
           echo "SIGNING_KEY_ALIAS=apkguardian" >> "$GITHUB_ENV"
 
-      - name: Compilar APK Debug
-        run: gradle assembleDebug --stacktrace
+      - name: Compilar APK Debug (hasta 3 intentos)
+        run: |
+          for i in 1 2 3; do
+            gradle assembleDebug --stacktrace && exit 0
+            echo "Intento $i fallido (puede ser un límite temporal de descargas). Reintentando en 40 s..."
+            sleep 40
+          done
+          exit 1
 
       - name: Mostrar la firma del APK (debe ser siempre la misma)
         continue-on-error: true

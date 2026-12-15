@@ -55,7 +55,13 @@ jobs:
       - name: Pruebas y compilación release
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-        run: gradle testDebugUnitTest assembleRelease --stacktrace
+        run: |
+          for i in 1 2 3; do
+            gradle testDebugUnitTest assembleRelease --stacktrace && exit 0
+            echo "Intento $i fallido. Reintentando en 40 s..."
+            sleep 40
+          done
+          exit 1
 
       - name: Verificar la firma del APK
         run: |
