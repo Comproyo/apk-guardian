@@ -53,7 +53,7 @@ fun LockGate(auth: AuthRepository) {
         RecoveryScreen(
             auth = auth,
             onCancel = { recovering = false },
-            onRecovered = { SessionLock.unlocked = true },
+            onRecovered = { SessionLock.unlock() },
         )
     } else {
         LockScreen(auth = auth, onForgot = { recovering = true })
@@ -100,7 +100,7 @@ private fun LockScreen(auth: AuthRepository, onForgot: () -> Unit) {
                         val result = auth.verifyPin(pin)
                         busy = false
                         when (result) {
-                            is VerifyResult.Success -> SessionLock.unlocked = true
+                            is VerifyResult.Success -> SessionLock.unlock()
                             is VerifyResult.Locked -> {
                                 lockEnd = SystemClock.elapsedRealtime() + result.remainingMs
                                 errorTick += 1

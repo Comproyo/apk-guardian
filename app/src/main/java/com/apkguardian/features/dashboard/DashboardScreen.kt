@@ -2,6 +2,11 @@
 
 package com.apkguardian.features.dashboard
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,12 +44,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.apkguardian.core.admin.DevicePolicyController
+import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.compatibility.StatusGroup
 import com.apkguardian.core.events.SecurityEventLog
 import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.core.security.AuthState
 import com.apkguardian.features.administration.rememberAdminToggles
+import com.apkguardian.features.approval.ApprovalRepository
 import com.apkguardian.features.authentication.rememberRequirePinToggle
 import com.apkguardian.navigation.Routes
 import com.apkguardian.ui.components.GuardianCard
@@ -71,13 +79,19 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
     )
     val lastBackground: Long? by log.lastBackgroundRun.collectAsState(initial = null)
     val periodicEnabled by remember { AppPreferences(context) }.periodicEnabled.collectAsState(initial = true)
+    var pending by remember { mutableIntStateOf(0) }
+    LaunchedEffect(refresh) { pending = ApprovalRepository.pending(context).size }
     val items = buildProtectionItems(
         context, authState, lastRealtime != null, refresh, toggle, adminToggles,
-        BackgroundInfo(periodicEnabled, lastBackground),
+        BackgroundInfo(periodicEnabled, lastBackground), pending,
     )
-    val active = items.count { it.status.group == StatusGroup.ACTIVA }
-    val limited = items.count { it.status.group == StatusGroup.LIMITADA }
-    val inactive = items.count { it.status.group == StatusGroup.INACTIVA }
+    // Lo que Android solo permite con Device Owner se agrupa aparte para no llenar el panel de avisos.
+    val ownerOnly = items.filter { it.status == ProtectionStatus.REQUIERE_DEVICE_OWNER }
+    val main = items.filter { it.status != ProtectionStatus.REQUIERE_DEVICE_OWNER }
+    var showOwnerOnly by remember { mutableStateOf(false) }
+    val active = main.count { it.status.group == StatusGroup.ACTIVA }
+    val limited = main.count { it.status.group == StatusGroup.LIMITADA }
+    val inactive = main.count { it.status.group == StatusGroup.INACTIVA }
 
     TabScreen("Panel principal") {
         Reveal(0) { GuardianCard(containerColor = MaterialTheme.colorScheme.primary) {
@@ -109,31 +123,31 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
         }
 
         SectionTitle("Protecciones")
-        items.forEach { item ->
-            GuardianCard(onClick = { onOpen(item.route) }) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(item.title, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            item.detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        StatusBadge(item.status)
-                    }
-                    if (item.toggle != null) {
-                        Switch(checked = item.toggle.checked, onCheckedChange = item.toggle.onChange)
-                    } else {
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+        main.forEach { item -> ProtectionRow(item, onOpen) }
+
+        if (ownerOnly.isNotEmpty()) {
+            OutlinedButton(
+                onClick = { showOwnerOnly = !showOwnerOnly },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    if (showOwnerOnly) "Ocultar las que requieren Device Owner"
+                    else "Ver las ${ownerOnly.size} que requieren Device Owner"
+                )
+            }
+            AnimatedVisibility(
+                visible = showOwnerOnly,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "Android solo permite estas protecciones con Device Owner, que hoy no está activo. " +
+                            "Mientras tanto, usa la aprobación de apps nuevas y el Modo infantil.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ownerOnly.forEach { item -> ProtectionRow(item, onOpen) }
                 }
             }
         }
@@ -165,6 +179,36 @@ private fun Counter(value: Int, label: String, icon: ImageVector, modifier: Modi
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+        }
+    }
+}
+
+@Composable
+private fun ProtectionRow(item: ProtectionItem, onOpen: (String) -> Unit) {
+    GuardianCard(onClick = { onOpen(item.route) }) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(item.title, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    item.detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                StatusBadge(item.status)
+            }
+            if (item.toggle != null) {
+                Switch(checked = item.toggle.checked, onCheckedChange = item.toggle.onChange)
+            } else {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

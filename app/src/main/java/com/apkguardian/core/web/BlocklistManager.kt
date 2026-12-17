@@ -28,6 +28,14 @@ enum class ListSource(val id: String, val title: String, val description: String
             "https://phishing.army/download/phishing_army_blocklist_extended.txt",
         ),
     ),
+    ADS(
+        "adaway", "Anuncios y rastreadores (AdAway)",
+        "Publicidad, incluida la engañosa, y rastreadores. Puede ocultar anuncios en navegadores y apps.",
+        listOf(
+            "https://adaway.org/hosts.txt",
+            "https://raw.githubusercontent.com/AdAway/adaway.github.io/master/hosts.txt",
+        ),
+    ),
 }
 
 /**

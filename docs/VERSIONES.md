@@ -16,6 +16,7 @@ Se usa versionado semántico `mayor.menor.parche`:
 | 0.7.0 | Etapa 7: segundo plano, avisos y recuperación tras reiniciar |
 | 0.8.0 | Etapa 8: diagnóstico completo, copias de seguridad y base de datos Room |
 | 0.9.0 | Etapa 9 (preparada, sin finalizar): firma permanente y publicación de versiones |
+| 0.9.1 | Mejoras tras las pruebas: PIN, aprobación de apps nuevas, anuncios y panel |
 
 `versionCode` aumenta en 1 con cada versión. El historial detallado está en `CHANGELOG.md`.
 

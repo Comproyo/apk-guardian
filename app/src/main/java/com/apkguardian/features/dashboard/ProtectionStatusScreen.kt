@@ -10,13 +10,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.events.SecurityEventLog
+import com.apkguardian.features.approval.ApprovalRepository
 import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.core.security.AuthState
@@ -34,9 +38,11 @@ fun ProtectionStatusScreen(auth: AuthRepository, onBack: () -> Unit, onOpen: (St
     val lastRealtime: Long? by log.lastRealtime.collectAsState(initial = null)
     val lastBackground: Long? by log.lastBackgroundRun.collectAsState(initial = null)
     val periodicEnabled by remember { AppPreferences(context) }.periodicEnabled.collectAsState(initial = true)
+    var pending by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { pending = ApprovalRepository.pending(context).size }
     val items = buildProtectionItems(
         context, authState, lastRealtime != null, 0, {}, null,
-        BackgroundInfo(periodicEnabled, lastBackground),
+        BackgroundInfo(periodicEnabled, lastBackground), pending,
     )
 
     DetailScaffold("Estado de protección", onBack) {

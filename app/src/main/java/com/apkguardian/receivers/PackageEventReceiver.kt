@@ -4,8 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.apkguardian.core.apps.AppMonitor
+import com.apkguardian.core.background.Notifier
+import com.apkguardian.core.preferences.AppPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -26,7 +29,12 @@ class PackageEventReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                AppMonitor.sync(appContext, realtime = true)
+                val events = AppMonitor.syncEvents(appContext, realtime = true)
+                // Aviso inmediato de la instalación, si el usuario activó los avisos.
+                val prefs = AppPreferences(appContext)
+                if (prefs.notificationsEnabled.first()) {
+                    Notifier.notifyAlerts(appContext, events, prefs.notifyNewApps.first())
+                }
             } finally {
                 pending.finish()
             }

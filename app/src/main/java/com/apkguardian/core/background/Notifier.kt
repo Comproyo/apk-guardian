@@ -16,6 +16,7 @@ import com.apkguardian.MainActivity
 import com.apkguardian.R
 import com.apkguardian.core.events.Importance
 import com.apkguardian.core.events.SecurityEvent
+import com.apkguardian.core.events.SecurityEventType
 
 /** Avisos de seguridad. Solo se envían eventos de importancia alta y un único aviso a la vez. */
 object Notifier {
@@ -38,16 +39,26 @@ object Notifier {
         manager.createNotificationChannel(channel)
     }
 
-    /** Avisa de los eventos de importancia alta. No hace nada si no hay ninguno o no hay permiso. */
+    /**
+     * Avisa de los eventos de importancia alta y, si [includeNewApps], de cada aplicación nueva.
+     * Un único aviso a la vez. No hace nada si no hay nada que avisar o no hay permiso.
+     */
     @SuppressLint("MissingPermission")
-    fun notifyAlerts(context: Context, events: List<SecurityEvent>) {
-        val alerts = events.filter { it.importance == Importance.ALTA }
+    fun notifyAlerts(context: Context, events: List<SecurityEvent>, includeNewApps: Boolean = false) {
+        val alerts = events.filter {
+            it.importance == Importance.ALTA || (includeNewApps && it.type == SecurityEventType.APP_NUEVA)
+        }
         if (alerts.isEmpty() || !canNotify(context)) return
+        val first = alerts[0]
         send(
             context,
-            title = if (alerts.size == 1) alerts[0].type.label else "${alerts.size} alertas de seguridad",
-            text = if (alerts.size == 1) alerts[0].let { it.appLabel.ifBlank { it.detail } }
-            else alerts.joinToString(", ") { it.type.label },
+            title = if (alerts.size == 1) first.type.label else "${alerts.size} avisos de seguridad",
+            text = if (alerts.size == 1) {
+                if (first.type == SecurityEventType.APP_NUEVA) "${first.appLabel}. Apruébala o restríngela en APK Guardian."
+                else first.appLabel.ifBlank { first.detail }
+            } else {
+                alerts.joinToString(", ") { it.appLabel.ifBlank { it.type.label } }
+            },
         )
     }
 

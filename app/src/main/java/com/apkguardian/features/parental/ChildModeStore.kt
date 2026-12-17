@@ -3,6 +3,7 @@ package com.apkguardian.features.parental
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -12,14 +13,22 @@ import java.io.IOException
 
 private val Context.childStore by preferencesDataStore(name = "guardian_child")
 
-/** Aplicaciones que el propietario permite ver en la pantalla infantil. El resto queda restringido. */
+/**
+ * Aplicaciones permitidas en la pantalla infantil (el resto queda restringido) y aplicaciones nuevas
+ * que el propietario ya revisó. «Revisada» no significa «permitida»: se puede revisar y mantener restringida.
+ */
 class ChildModeStore(context: Context) {
     private val store = context.applicationContext.childStore
     private val allowedKey = stringSetPreferencesKey("allowed")
+    private val reviewedKey = stringSetPreferencesKey("reviewed")
+    private val baselineKey = longPreferencesKey("review_baseline")
 
-    val allowed: Flow<Set<String>> = store.data
-        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-        .map { it[allowedKey] ?: emptySet() }
+    private val data = store.data.catch { e ->
+        if (e is IOException) emit(emptyPreferences()) else throw e
+    }
+
+    val allowed: Flow<Set<String>> = data.map { it[allowedKey] ?: emptySet() }
+    val reviewed: Flow<Set<String>> = data.map { it[reviewedKey] ?: emptySet() }
 
     suspend fun setAllowed(packageName: String, allowed: Boolean) {
         store.edit { p ->
@@ -30,5 +39,22 @@ class ChildModeStore(context: Context) {
 
     suspend fun setAll(packages: Set<String>) {
         store.edit { it[allowedKey] = packages }
+    }
+
+    suspend fun markReviewed(packageName: String) {
+        store.edit { p -> p[reviewedKey] = (p[reviewedKey] ?: emptySet()) + packageName }
+    }
+
+    /**
+     * Momento desde el que una app cuenta como «nueva». La primera vez es ahora, para que las apps
+     * que ya tenías no aparezcan como pendientes.
+     */
+    suspend fun ensureBaseline(nowMillis: Long): Long {
+        var result = nowMillis
+        store.edit { p ->
+            val current = p[baselineKey]
+            if (current == null) p[baselineKey] = nowMillis else result = current
+        }
+        return result
     }
 }

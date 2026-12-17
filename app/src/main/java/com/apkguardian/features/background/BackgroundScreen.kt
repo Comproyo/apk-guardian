@@ -54,6 +54,7 @@ fun BackgroundScreen(onBack: () -> Unit) {
     val prefs = remember { AppPreferences(context) }
     val log = remember { SecurityEventLog(context) }
     val periodic by prefs.periodicEnabled.collectAsState(initial = true)
+    val notifyNew by prefs.notifyNewApps.collectAsState(initial = false)
     val notificationsOn by prefs.notificationsEnabled.collectAsState(initial = false)
     val lastRun: Long? by log.lastBackgroundRun.collectAsState(initial = null)
     var refresh by remember { mutableIntStateOf(0) }
@@ -162,6 +163,21 @@ fun BackgroundScreen(onBack: () -> Unit) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Abrir ajustes de avisos") }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Avisar de cada app nueva", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Te avisa al instante de cualquier instalación para que la apruebes o la restrinjas.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = notifyNew && notificationsOn,
+                        enabled = notificationsOn && canNotify,
+                        onCheckedChange = { on -> scope.launch { prefs.setNotifyNewApps(on) } },
+                    )
                 }
                 OutlinedButton(
                     onClick = {

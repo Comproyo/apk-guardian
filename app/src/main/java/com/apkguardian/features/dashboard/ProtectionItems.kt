@@ -40,6 +40,7 @@ fun buildProtectionItems(
     onTogglePin: (Boolean) -> Unit,
     adminToggles: AdminToggles?,
     background: BackgroundInfo,
+    pendingApps: Int,
 ): List<ProtectionItem> {
     val dp = DevicePolicyController(context)
     val owner = dp.isDeviceOwner()
@@ -158,6 +159,13 @@ fun buildProtectionItems(
             else "Elige las apps permitidas y actívalo. Funciona con tus cuentas puestas.",
             status = if (childActive) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
             route = Routes.CHILD_MODE,
+        ),
+        ProtectionItem(
+            title = "Aprobación de apps nuevas",
+            detail = if (pendingApps == 0) "Las apps nuevas quedan restringidas en el Modo infantil hasta que las apruebes."
+            else "$pendingApps ${if (pendingApps == 1) "app nueva espera" else "apps nuevas esperan"} tu aprobación.",
+            status = if (pendingApps == 0) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
+            route = Routes.APPROVAL,
         ),
         ProtectionItem(
             title = "Protección web",

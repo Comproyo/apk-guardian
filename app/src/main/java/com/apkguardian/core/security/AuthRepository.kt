@@ -288,7 +288,34 @@ class AuthRepository(context: Context) {
     private fun unb64(text: String): ByteArray = Base64.decode(text, Base64.NO_WRAP)
 }
 
-/** Sesión en memoria: se pierde si el proceso muere, y la app vuelve a pedir el PIN. */
+/**
+ * Sesión en memoria: se pierde si el proceso muere. La hora a la que se salió de la app se guarda aquí,
+ * no en la pantalla, para que cerrar la app desde Recientes no se salte el PIN.
+ */
 object SessionLock {
     var unlocked: Boolean by mutableStateOf(false)
+
+    /** Tiempo fuera de la app tras el cual se vuelve a pedir el PIN. */
+    @Volatile var timeoutMs: Long = 30_000L
+
+    @Volatile private var leftAt: Long = LockPolicy.NEVER_LEFT
+
+    fun unlock() {
+        unlocked = true
+        leftAt = LockPolicy.NEVER_LEFT
+    }
+
+    fun markLeft() {
+        leftAt = SystemClock.elapsedRealtime().coerceAtLeast(1L)
+    }
+
+    fun lockIfExpired() {
+        if (LockPolicy.shouldLock(leftAt, SystemClock.elapsedRealtime(), timeoutMs)) unlocked = false
+        leftAt = LockPolicy.NEVER_LEFT
+    }
+
+    fun lockNow() {
+        unlocked = false
+        leftAt = LockPolicy.NEVER_LEFT
+    }
 }

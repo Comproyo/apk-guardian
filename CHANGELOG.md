@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## [0.9.1] - Mejoras tras las pruebas
+- **Corrección del PIN:** al cerrar la app desde Recientes y volver a abrirla, a veces no pedía el PIN hasta pasados unos minutos.
+  La hora de salida se guardaba en la pantalla y se perdía al cerrarla. Ahora vive en la sesión y cerrar la app del todo siempre exige el PIN.
+- Nuevo ajuste «Bloqueo automático»: al instante, 30 segundos o 2 minutos al salir de la app.
+- **Aprobación de apps nuevas:** toda app nueva queda restringida (oculta) en el Modo infantil hasta que la apruebes, la mantengas
+  restringida o la desinstales. No impide instalar: Android no lo permite sin Device Owner.
+- **Avisar de cada app nueva:** aviso inmediato (si el sistema entrega la notificación de instalación) y en cada revisión.
+- Protección web: nueva lista opcional de anuncios y rastreadores (AdAway), incluida publicidad engañosa.
+- El Panel agrupa aparte lo que solo funciona con Device Owner, para no llenarlo de avisos.
+- Play Store: la pantalla explica con claridad qué se puede y qué no hoy, y enlaza a la aprobación de apps nuevas.
+- Pruebas unitarias del bloqueo por PIN y de la aprobación de apps.
+
 ## [0.9.0] - Etapa 9 (preparada, sin finalizar)
 - Firma permanente de la app. La clave la genera GitHub una sola vez (`tools/configurar-firma.cmd`), se guarda como secreto
   del repositorio y nunca pasa por el código. Todas las compilaciones, debug y release, se firman con la misma clave, así que

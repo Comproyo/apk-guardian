@@ -4,7 +4,6 @@ import android.database.ContentObserver
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -36,7 +35,6 @@ class MainActivity : ComponentActivity() {
 
     private val prefs by lazy { AppPreferences(applicationContext) }
     private val auth by lazy { AuthRepository(applicationContext) }
-    private var stoppedAt = 0L
 
     // Avisa en vivo si cambia la depuración USB mientras la app está abierta.
     private val adbObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -54,6 +52,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lifecycleScope.launch {
+            prefs.lockTimeoutMs.collect { SessionLock.timeoutMs = it }
+        }
         lifecycleScope.launch {
             try {
                 if (prefs.periodicEnabled.first()) BackgroundScheduler.schedule(applicationContext)
@@ -85,21 +86,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        // Si la pantalla se cierra de verdad (no es solo girar el teléfono), el próximo arranque pide el PIN.
+        if (!isChangingConfigurations) SessionLock.lockNow()
+        super.onDestroy()
+    }
+
     override fun onStop() {
         super.onStop()
         try {
             contentResolver.unregisterContentObserver(adbObserver)
         } catch (e: Exception) { }
-        if (!isChangingConfigurations) stoppedAt = SystemClock.elapsedRealtime()
+        if (!isChangingConfigurations) SessionLock.markLeft()
     }
 
     override fun onStart() {
         super.onStart()
-        // Si la app estuvo más de 30 s en segundo plano, vuelve a pedir el PIN.
-        if (stoppedAt != 0L && SystemClock.elapsedRealtime() - stoppedAt > LOCK_AFTER_MS) {
-            SessionLock.unlocked = false
-        }
-        stoppedAt = 0L
+        // Si estuvo fuera más del tiempo elegido, vuelve a pedir el PIN.
+        SessionLock.lockIfExpired()
         try {
             contentResolver.registerContentObserver(
                 Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, adbObserver,
@@ -117,7 +121,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
-        const val LOCK_AFTER_MS = 30_000L
-    }
 }

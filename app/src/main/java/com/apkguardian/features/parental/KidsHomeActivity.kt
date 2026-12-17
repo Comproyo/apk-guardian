@@ -92,7 +92,7 @@ private fun KidsHomeScreen(auth: AuthRepository, store: ChildModeStore) {
     }
 
     fun openParents() {
-        SessionLock.unlocked = true
+        SessionLock.unlock()
         context.startActivity(Intent(context, MainActivity::class.java))
     }
 

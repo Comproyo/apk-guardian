@@ -24,4 +24,5 @@ object Routes {
     const val APP_DETAIL = "app_detail"
     const val ADMIN = "admin"
     const val BACKGROUND = "background"
+    const val APPROVAL = "approval"
 }

@@ -181,6 +181,19 @@ object AppScanner {
         return result
     }
 
+    /** Aplicaciones de usuario instaladas después de [afterMillis]. Solo carga el nombre de esas. */
+    fun userAppsInstalledAfter(context: Context, afterMillis: Long): List<InstalledApp> {
+        val pm = context.packageManager
+        val result = mutableListOf<InstalledApp>()
+        for (pi in allPackages(pm)) {
+            if (pi.packageName == context.packageName || isSystem(pi)) continue
+            if (pi.firstInstallTime > afterMillis) {
+                result += InstalledApp(pi.packageName, labelOf(pm, pi), pi.firstInstallTime)
+            }
+        }
+        return result
+    }
+
     /** Aplicaciones de usuario: paquete -> (última actualización, nombre). Para detectar cambios. */
     fun userAppsSnapshot(context: Context): Map<String, Pair<Long, String>> {
         val pm = context.packageManager

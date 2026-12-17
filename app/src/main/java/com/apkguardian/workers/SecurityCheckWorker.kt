@@ -27,8 +27,9 @@ class SecurityCheckWorker(context: Context, params: WorkerParameters) : Coroutin
 
             SecurityEventLog(context).markBackgroundRun(System.currentTimeMillis())
 
-            if (AppPreferences(context).notificationsEnabled.first()) {
-                Notifier.notifyAlerts(context, found)
+            val prefs = AppPreferences(context)
+            if (prefs.notificationsEnabled.first()) {
+                Notifier.notifyAlerts(context, found, prefs.notifyNewApps.first())
             }
         } catch (e: Exception) {
             // Se vuelve a intentar en la próxima revisión programada.

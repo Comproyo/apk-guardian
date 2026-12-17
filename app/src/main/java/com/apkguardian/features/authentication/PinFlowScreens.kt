@@ -81,7 +81,7 @@ fun PinCreateScreen(auth: AuthRepository, onDone: () -> Unit, onSkip: () -> Unit
                         val ok = auth.createPin(pin)
                         busy = false
                         if (ok) {
-                            SessionLock.unlocked = true
+                            SessionLock.unlock()
                             onDone()
                         } else {
                             message = "No se pudo guardar el PIN en el almacén seguro."

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +24,8 @@ class AppPreferences(context: Context) {
         val THEME = stringPreferencesKey("theme_mode")
         val PERIODIC = booleanPreferencesKey("periodic_check")
         val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
+        val NOTIFY_NEW_APPS = booleanPreferencesKey("notify_new_apps")
+        val LOCK_TIMEOUT = longPreferencesKey("lock_timeout_ms")
     }
 
     private val safeData = store.data.catch { e ->
@@ -41,6 +44,20 @@ class AppPreferences(context: Context) {
 
     /** Avisos de seguridad. Apagados por defecto hasta que el usuario los active. */
     val notificationsEnabled: Flow<Boolean> = safeData.map { it[Keys.NOTIFICATIONS] ?: false }
+
+    /** Avisar de cada aplicación nueva (para aprobarla). Apagado por defecto. */
+    val notifyNewApps: Flow<Boolean> = safeData.map { it[Keys.NOTIFY_NEW_APPS] ?: false }
+
+    /** Tiempo fuera de la app tras el cual se vuelve a pedir el PIN (0 = al instante). */
+    val lockTimeoutMs: Flow<Long> = safeData.map { it[Keys.LOCK_TIMEOUT] ?: 30_000L }
+
+    suspend fun setNotifyNewApps(value: Boolean) {
+        store.edit { it[Keys.NOTIFY_NEW_APPS] = value }
+    }
+
+    suspend fun setLockTimeoutMs(value: Long) {
+        store.edit { it[Keys.LOCK_TIMEOUT] = value }
+    }
 
     suspend fun setPeriodicEnabled(value: Boolean) {
         store.edit { it[Keys.PERIODIC] = value }

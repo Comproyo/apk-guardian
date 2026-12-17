@@ -36,7 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit, onOpenAdmin: () -> Unit) {
+fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit, onOpenAdmin: () -> Unit, onOpenApproval: () -> Unit) {
     val context = LocalContext.current
     var entries by remember { mutableStateOf<List<AppEntry>?>(null) }
     var play by remember { mutableStateOf<AppFacts?>(null) }
@@ -76,6 +76,17 @@ fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit, onOpenAdmin: () 
             detail = "Android no entrega a las apps el estado de Play Protect. Compruébalo en Play Store > tu perfil > Play Protect.",
             status = ProtectionStatus.NO_VERIFICADA,
         )
+
+        SectionTitle("Lo que sí puedes hacer hoy")
+        BulletList(
+            listOf(
+                "Android no permite que una app normal impida una instalación de Google Play. Solo Device Owner, o los controles parentales de Google Play y Family Link, lo logran.",
+                "Aprobación de apps nuevas: toda app nueva queda restringida (oculta) en el Modo infantil hasta que la apruebes.",
+                "Aviso al instante de cada instalación: activa «Avisar de cada app nueva» en Segundo plano y batería.",
+                "Controles parentales o Family Link: exigen aprobación antes de instalar (guía más abajo).",
+            )
+        )
+        Button(onClick = onOpenApproval, modifier = Modifier.fillMaxWidth()) { Text("Aprobar apps nuevas") }
 
         SectionTitle("Estado en este teléfono")
         val list = entries

@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -38,6 +39,10 @@ object Modules {
         ModuleInfo(
             Routes.PROTECTION_STATUS, "Estado de protección",
             "Qué está activo, limitado o sin verificar.", Icons.Default.CheckCircle, 2, true,
+        ),
+        ModuleInfo(
+            Routes.APPROVAL, "Aprobar apps nuevas",
+            "Cada app nueva queda restringida hasta que la apruebes.", Icons.Default.Done, 9, true,
         ),
         ModuleInfo(
             Routes.DIAGNOSTICS, "Diagnóstico",

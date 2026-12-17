@@ -31,6 +31,7 @@ import com.apkguardian.features.authentication.PinChangeScreen
 import com.apkguardian.features.authentication.PinCreateScreen
 import com.apkguardian.features.administration.AdminScreen
 import com.apkguardian.features.appmanagement.AppDetailScreen
+import com.apkguardian.features.approval.ApprovalScreen
 import com.apkguardian.features.background.BackgroundScreen
 import com.apkguardian.features.backup.BackupScreen
 import com.apkguardian.features.appmanagement.AppListScreen
@@ -225,6 +226,7 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
                     onBack = { navController.popBackStack() },
                     onOpenApps = { navController.navigate(Routes.APP_MANAGER) },
                     onOpenAdmin = { navController.navigate(Routes.ADMIN) },
+                    onOpenApproval = { navController.navigate(Routes.APPROVAL) },
                 )
             }
             composable(Routes.USB_ADB) {
@@ -253,6 +255,9 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
             }
             composable(Routes.BACKUP) {
                 BackupScreen(auth = auth, onBack = { navController.popBackStack() })
+            }
+            composable(Routes.APPROVAL) {
+                ApprovalScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.ADMIN) {
                 AdminScreen(
