@@ -49,8 +49,7 @@ El flujo se niega a publicar si la etiqueta no coincide con `versionName`, o si 
 
 ## 5. Instalar una actualización
 - Instala el APK encima de la versión anterior (mismo identificador `com.apkguardian`, misma firma). No hace falta desinstalar.
-- Si el teléfono tiene **bloqueos de Device Owner** de instalación, desactívalos antes con tu PIN (Administración avanzada → Apagada),
-  instala y vuelve a activarlos. Lo mismo si quitaste el permiso «Instalar apps desconocidas» a tu gestor de archivos o navegador.
+- Si quitaste a tu gestor de archivos o navegador el permiso «Instalar apps desconocidas», vuelve a dárselo un momento para poder instalar el APK.
 - La app no se actualiza sola ni consulta internet para buscar versiones.
 
 ## Seguridad

@@ -194,7 +194,6 @@ fun BackupScreen(auth: AuthRepository, onBack: () -> Unit) {
         BulletList(
             listOf(
                 "El PIN, el código de emergencia y las claves. Tras restaurar en otro teléfono, creas un PIN nuevo.",
-                "Los bloqueos de Device Owner, que dependen del propio teléfono.",
                 "El historial: se exporta aparte desde la pestaña Historial.",
             )
         )

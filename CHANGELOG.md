@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## [0.10.0] - Se retira Device Owner
+- Se elimina todo lo relacionado con Device Owner: el asistente de activación, los bloqueos del sistema, los perfiles de
+  protección, la salida de emergencia y su documentación. Ya no hay protecciones que dependan de él.
+- «Protección contra desinstalación» pasa a ser una pantalla propia con el administrador de dispositivo básico,
+  los botones «Revisar» para quitar el permiso de instalar apps y la guía de Google Play y Family Link.
+- «Protección USB y ADB» conserva el estado real, el acceso a las opciones de desarrollador y el registro de cambios.
+- El Panel muestra solo protecciones que funcionan en cualquier teléfono.
+- Se quita el estado «REQUIERE DEVICE OWNER».
+- Las entradas anteriores de este registro conservan su texto como historia del proyecto.
+
 ## [0.9.1] - Mejoras tras las pruebas
 - **Corrección del PIN:** al cerrar la app desde Recientes y volver a abrirla, a veces no pedía el PIN hasta pasados unos minutos.
   La hora de salida se guardaba en la pantalla y se perdía al cerrarla. Ahora vive en la sesión y cerrar la app del todo siempre exige el PIN.

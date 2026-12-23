@@ -53,8 +53,8 @@ object Modules {
             "Revisión periódica, avisos y guía por fabricante.", Icons.Default.PlayArrow, 7, true,
         ),
         ModuleInfo(
-            Routes.ADMIN, "Administración avanzada",
-            "Device Owner, bloqueos reales y alternativas.", Icons.Default.Settings, 5, true,
+            Routes.ADMIN, "Protección contra desinstalación",
+            "Administrador de dispositivo y permisos de instalación.", Icons.Default.Settings, 5, true,
         ),
         ModuleInfo(
             Routes.PIN, "PIN y acceso",
@@ -66,7 +66,7 @@ object Modules {
         ),
         ModuleInfo(
             Routes.INSTALL_BLOCK, "Supervisión de instalaciones",
-            "Qué se puede supervisar hoy y qué requiere Device Owner.", Icons.Default.Add, 4, true,
+            "Quién puede instalar apps y qué se supervisa hoy.", Icons.Default.Add, 4, true,
         ),
         ModuleInfo(
             Routes.PLAY_STORE, "Control de Play Store",
@@ -82,7 +82,7 @@ object Modules {
         ),
         ModuleInfo(
             Routes.USB_ADB, "Protección USB y ADB",
-            "Estado de la depuración USB y bloqueo real.", Icons.Default.Build, 6, true,
+            "Estado de la depuración USB y registro de cambios.", Icons.Default.Build, 6, true,
         ),
         ModuleInfo(
             Routes.CHILD_MODE, "Modo infantil",

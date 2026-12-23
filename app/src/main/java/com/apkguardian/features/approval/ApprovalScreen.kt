@@ -76,7 +76,7 @@ fun ApprovalScreen(onBack: () -> Unit) {
                 BulletList(
                     listOf(
                         "Toda app nueva queda restringida: no aparece en el Modo infantil hasta que la apruebes.",
-                        "No impide instalar. Android no permite bloquear instalaciones sin Device Owner.",
+                        "No impide instalar: Android no permite que una app normal bloquee instalaciones.",
                         "Quien abra la app desde otro sitio (por ejemplo el botón «Abrir» de Google Play) aún puede usarla.",
                         "Para quitarla de verdad, toca «Revisar» y desinstálala desde los ajustes de Android.",
                     )

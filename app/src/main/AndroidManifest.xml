@@ -90,8 +90,8 @@
         </receiver>
 
         <!--
-            Componente de administración. Sirve para Device Owner (lo activas tú por ADB) o para el
-            administrador de dispositivo básico, que obliga a desactivarlo antes de desinstalar la app.
+            Administrador de dispositivo básico: obliga a desactivarlo antes de desinstalar la app.
+            No da permiso para borrar datos ni bloquear el teléfono.
         -->
         <receiver
             android:name=".admin.AdminReceiver"

@@ -12,12 +12,6 @@ object SystemChecks {
     fun isDevicePolicyAvailable(context: Context): Boolean =
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_DEVICE_ADMIN)
 
-    fun isDeviceOwner(context: Context): Boolean {
-        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
-            ?: return false
-        return dpm.isDeviceOwnerApp(context.packageName)
-    }
-
     /** null = el sistema no permitió leer el valor. */
     fun isUsbDebuggingEnabled(context: Context): Boolean? = readGlobalFlag(context, Settings.Global.ADB_ENABLED)
 

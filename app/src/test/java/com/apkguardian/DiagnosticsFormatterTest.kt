@@ -19,14 +19,14 @@ class DiagnosticsFormatterTest {
             device = listOf("Modelo" to "SM-X"),
             items = listOf(
                 DiagnosticItem("PIN", ProtectionStatus.ACTIVADA, "Se pide al abrir."),
-                DiagnosticItem("Device Owner", ProtectionStatus.REQUIERE_DEVICE_OWNER, ""),
+                DiagnosticItem("Servicios de Google", ProtectionStatus.NO_DISPONIBLE, ""),
             ),
         )
         assertTrue(text.contains("Versión de la app: 0.8.0"))
         assertTrue(text.contains("- Modelo: SM-X"))
         assertTrue(text.contains("- PIN: ACTIVADA"))
         assertTrue(text.contains("    Se pide al abrir."))
-        assertTrue(text.contains("- Device Owner: REQUIERE DEVICE OWNER"))
+        assertTrue(text.contains("- Servicios de Google: NO DISPONIBLE"))
         assertFalse(text.contains("    \n"))
     }
 

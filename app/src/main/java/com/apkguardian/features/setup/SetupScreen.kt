@@ -131,7 +131,7 @@ private fun StepHowItWorks() {
     Reveal(2) {
         GuardianCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionTitle("Sin Device Owner (disponible ahora)")
+                SectionTitle("Lo que sí hace APK Guardian")
                 BulletList(
                     listOf(
                         "Proteger la app con PIN y código de emergencia.",
@@ -145,12 +145,12 @@ private fun StepHowItWorks() {
     Reveal(3) {
         GuardianCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionTitle("Con Device Owner (administración avanzada)")
+                SectionTitle("Lo que Android no permite")
                 BulletList(
                     listOf(
-                        "Bloqueo real de instalaciones y de desinstalación.",
-                        "Normalmente requiere un aprovisionamiento especial del dispositivo.",
-                        "No se exige en este proyecto ni se activa automáticamente.",
+                        "Impedir que se instale una app, ni siquiera desde Google Play.",
+                        "Impedir que se desinstale una app: solo se puede añadir un paso más.",
+                        "Por eso APK Guardian supervisa, te avisa y te deja aprobar cada app nueva.",
                     )
                 )
             }
@@ -216,7 +216,7 @@ private fun StepConfirm(
         ConfirmRow(
             checked = understandsLimits,
             onChange = onUnderstands,
-            text = "Entiendo que una protección solo se mostrará como activa cuando haya sido verificada, y que algunas requieren Device Owner.",
+            text = "Entiendo que una protección solo se mostrará como activa cuando haya sido verificada, y que Android no permite que una app normal bloquee instalaciones.",
         )
     }
     Reveal(3) {

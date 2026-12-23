@@ -218,23 +218,17 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
                 InstallationScreen(
                     onBack = { navController.popBackStack() },
                     onOpenApp = { navController.navigate("${Routes.APP_DETAIL}/$it") },
-                    onOpenAdmin = { navController.navigate(Routes.ADMIN) },
                 )
             }
             composable(Routes.PLAY_STORE) {
                 PlayStoreScreen(
                     onBack = { navController.popBackStack() },
                     onOpenApps = { navController.navigate(Routes.APP_MANAGER) },
-                    onOpenAdmin = { navController.navigate(Routes.ADMIN) },
                     onOpenApproval = { navController.navigate(Routes.APPROVAL) },
                 )
             }
             composable(Routes.USB_ADB) {
-                UsbAdbScreen(
-                    auth = auth,
-                    onBack = { navController.popBackStack() },
-                    onCreatePin = { navController.navigate(Routes.PIN_CREATE) },
-                )
+                UsbAdbScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.CHILD_MODE) {
                 ChildModeScreen(

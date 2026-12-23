@@ -36,18 +36,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit, onOpenAdmin: () -> Unit, onOpenApproval: () -> Unit) {
+fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit, onOpenApproval: () -> Unit) {
     val context = LocalContext.current
     var entries by remember { mutableStateOf<List<AppEntry>?>(null) }
     var play by remember { mutableStateOf<AppFacts?>(null) }
-    val dpc = remember { DevicePolicyController(context) }
-    val blockStatus = remember {
-        when {
-            !dpc.isDeviceOwner() -> ProtectionStatus.REQUIERE_DEVICE_OWNER
-            dpc.hasRestriction(UserManager.DISALLOW_INSTALL_APPS) -> ProtectionStatus.ACTIVADA
-            else -> ProtectionStatus.DESACTIVADA
-        }
-    }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.Default) {
@@ -64,14 +56,6 @@ fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit, onOpenAdmin: () 
         )
 
         StatusCard(
-            title = "Bloqueo de instalaciones de Play Store",
-            detail = "Requiere Device Owner (bloqueo «todas las instalaciones»). Sin él, usa los controles parentales de Google Play que se explican abajo.",
-            status = blockStatus,
-        )
-        OutlinedButton(onClick = onOpenAdmin, modifier = Modifier.fillMaxWidth()) {
-            Text("Abrir administración avanzada")
-        }
-        StatusCard(
             title = "Google Play Protect",
             detail = "Android no entrega a las apps el estado de Play Protect. Compruébalo en Play Store > tu perfil > Play Protect.",
             status = ProtectionStatus.NO_VERIFICADA,
@@ -80,7 +64,7 @@ fun PlayStoreScreen(onBack: () -> Unit, onOpenApps: () -> Unit, onOpenAdmin: () 
         SectionTitle("Lo que sí puedes hacer hoy")
         BulletList(
             listOf(
-                "Android no permite que una app normal impida una instalación de Google Play. Solo Device Owner, o los controles parentales de Google Play y Family Link, lo logran.",
+                "Android no permite que una app normal impida una instalación de Google Play. Solo los controles parentales de Google Play y Family Link lo logran.",
                 "Aprobación de apps nuevas: toda app nueva queda restringida (oculta) en el Modo infantil hasta que la apruebes.",
                 "Aviso al instante de cada instalación: activa «Avisar de cada app nueva» en Segundo plano y batería.",
                 "Controles parentales o Family Link: exigen aprobación antes de instalar (guía más abajo).",

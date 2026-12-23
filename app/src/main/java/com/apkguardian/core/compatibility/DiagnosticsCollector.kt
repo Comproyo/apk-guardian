@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.UserManager
-import com.apkguardian.core.admin.AdminRestrictions
 import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.apps.AppScanner
 import com.apkguardian.core.background.BackgroundStatus
@@ -51,7 +50,6 @@ object DiagnosticsCollector {
         val pm = context.packageManager
         val dp = DevicePolicyController(context)
         val info = DeviceInfo.read()
-        val owner = dp.isDeviceOwner()
         val aggressive = SystemChecks.manufacturerMayLimitBackground(info.manufacturer)
         val ignoring = SystemChecks.isIgnoringBatteryOptimizations(context)
         val usb = SystemChecks.isUsbDebuggingEnabled(context)
@@ -87,26 +85,10 @@ object DiagnosticsCollector {
             if (SystemChecks.isDevicePolicyAvailable(context)) "Este teléfono la ofrece." else "Este teléfono no la ofrece.",
         )
         add(
-            "Device Owner",
-            if (owner) ProtectionStatus.ACTIVADA else ProtectionStatus.REQUIERE_DEVICE_OWNER,
-            if (owner) "APK Guardian es propietario del dispositivo." else "No está activo. Los bloqueos reales lo necesitan.",
-        )
-        add(
             "Administrador de dispositivo básico",
             if (dp.isAdminActive()) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
             if (dp.isAdminActive()) "Activo: hay que desactivarlo antes de desinstalar." else "Apagado.",
         )
-
-        if (owner) {
-            val active = AdminRestrictions.all.count { dp.hasRestriction(it.key) }
-            add(
-                "Restricciones del sistema",
-                if (active > 0) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
-                "$active de ${AdminRestrictions.all.size} bloqueos activos.",
-            )
-        } else {
-            add("Restricciones del sistema", ProtectionStatus.REQUIERE_DEVICE_OWNER, "Solo se pueden aplicar con Device Owner.")
-        }
 
         val visible = try { pm.getInstalledPackages(0).size } catch (e: Exception) { 0 }
         add(

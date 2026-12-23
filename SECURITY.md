@@ -30,16 +30,18 @@
 - El aviso en tiempo real del sistema no está garantizado con la app cerrada. La app lo marca como verificado solo
   cuando recibe un aviso real, y siempre compara con la última revisión al abrirse.
 
-## Administración (Etapa 5)
-- Device Owner solo se activa con un comando que ejecuta el propietario desde una computadora. La app no lo ejecuta ni usa métodos no oficiales.
-- Cada bloqueo se confirma leyendo el estado real del sistema; si Android lo rechaza, la app muestra el estado verdadero.
-- Desactivar un bloqueo o liberar la administración exige el PIN. Sin PIN, los interruptores quedan deshabilitados.
-- El administrador de dispositivo básico es un obstáculo: puede desactivarse desde Ajustes, y cada intento queda en el historial.
+## Administración (sin Device Owner)
+- APK Guardian no usa Device Owner ni ningún método de privilegios elevados.
+- Usa el administrador de dispositivo básico, que solo obliga a desactivarlo antes de desinstalar la app.
+  Es un obstáculo, no un bloqueo: puede desactivarse desde Ajustes, y cada intento queda en el historial.
+- Desactivarlo desde la app exige el PIN.
+- Android no permite que una app normal bloquee instalaciones ni desinstalaciones. La app supervisa, avisa y deja aprobar
+  cada app nueva (queda restringida en el Modo infantil hasta que se apruebe).
 
 ## Modo infantil (Etapa 6A)
 - Es una pantalla de inicio normal que el propietario elige; no usa accesibilidad, ni superposiciones, ni lee datos de otras apps.
 - Salir a la configuración exige el PIN. No impide abrir Ajustes desde el panel de notificaciones ni instalar apps:
-  combínalo con la opción 2 o con Device Owner.
+  combínalo con la protección contra desinstalación y la aprobación de apps nuevas.
 - El historial exporta solo eventos de apps, administración y USB; nunca el PIN ni su verificador.
 
 ## Protección web (Etapa 6B)
@@ -70,6 +72,6 @@
 - Si la clave se pierde o se filtra, hay que generar una nueva y desinstalar una vez en cada teléfono.
 
 ## Limitaciones conocidas
-- El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android (requiere Device Owner).
+- El PIN protege APK Guardian, no impide desinstalarla desde Ajustes de Android: solo el administrador de dispositivo añade un paso previo.
 - Si se reinicia el teléfono y se adelanta el reloj, una espera por intentos fallidos puede acortarse.
 - Para reportar una vulnerabilidad, usa un aviso privado en la pestaña Security del repositorio.

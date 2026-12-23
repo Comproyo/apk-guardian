@@ -85,10 +85,7 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
         context, authState, lastRealtime != null, refresh, toggle, adminToggles,
         BackgroundInfo(periodicEnabled, lastBackground), pending,
     )
-    // Lo que Android solo permite con Device Owner se agrupa aparte para no llenar el panel de avisos.
-    val ownerOnly = items.filter { it.status == ProtectionStatus.REQUIERE_DEVICE_OWNER }
-    val main = items.filter { it.status != ProtectionStatus.REQUIERE_DEVICE_OWNER }
-    var showOwnerOnly by remember { mutableStateOf(false) }
+    val main = items
     val active = main.count { it.status.group == StatusGroup.ACTIVA }
     val limited = main.count { it.status.group == StatusGroup.LIMITADA }
     val inactive = main.count { it.status.group == StatusGroup.INACTIVA }
@@ -124,33 +121,6 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
 
         SectionTitle("Protecciones")
         main.forEach { item -> ProtectionRow(item, onOpen) }
-
-        if (ownerOnly.isNotEmpty()) {
-            OutlinedButton(
-                onClick = { showOwnerOnly = !showOwnerOnly },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    if (showOwnerOnly) "Ocultar las que requieren Device Owner"
-                    else "Ver las ${ownerOnly.size} que requieren Device Owner"
-                )
-            }
-            AnimatedVisibility(
-                visible = showOwnerOnly,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Android solo permite estas protecciones con Device Owner, que hoy no está activo. " +
-                            "Mientras tanto, usa la aprobación de apps nuevas y el Modo infantil.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ownerOnly.forEach { item -> ProtectionRow(item, onOpen) }
-                }
-            }
-        }
 
         if (message != null) {
             Text(message.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)

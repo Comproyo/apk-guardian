@@ -63,7 +63,6 @@ fun ProtectionStatusScreen(auth: AuthRepository, onBack: () -> Unit, onOpen: (St
         GuardianCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Legend(ProtectionStatus.ACTIVADA, "Verificada y funcionando.")
-                Legend(ProtectionStatus.REQUIERE_DEVICE_OWNER, "Android solo la permite con administración avanzada.")
                 Legend(ProtectionStatus.REQUIERE_AUTORIZACION, "Falta un permiso que debes conceder.")
                 Legend(ProtectionStatus.LIMITADA_FABRICANTE, "El fabricante restringe su funcionamiento.")
                 Legend(ProtectionStatus.NO_VERIFICADA, "Aún no hay forma de comprobarla.")

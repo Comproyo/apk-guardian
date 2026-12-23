@@ -47,7 +47,7 @@ private const val INSTALL_PERMISSION = "android.permission.REQUEST_INSTALL_PACKA
 private const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
 
 @Composable
-fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit, onOpenAdmin: () -> Unit) {
+fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val log = remember { SecurityEventLog(context) }
@@ -55,16 +55,6 @@ fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit, onOpenAd
     var entries by remember { mutableStateOf<List<AppEntry>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    val dpc = remember { DevicePolicyController(context) }
-    val blockStatus = remember {
-        when {
-            !dpc.isDeviceOwner() -> ProtectionStatus.REQUIERE_DEVICE_OWNER
-            dpc.hasRestriction(UserManager.DISALLOW_INSTALL_APPS) ||
-                dpc.hasRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES) ||
-                dpc.hasRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY) -> ProtectionStatus.ACTIVADA
-            else -> ProtectionStatus.DESACTIVADA
-        }
-    }
     val usb = remember { SystemChecks.isUsbDebuggingEnabled(context) }
     val formatter = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
 
@@ -79,14 +69,6 @@ fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit, onOpenAd
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        StatusCard(
-            title = "Bloqueo real de instalaciones",
-            detail = "Solo es posible con Device Owner. Se configura en Administración avanzada.",
-            status = blockStatus,
-        )
-        OutlinedButton(onClick = onOpenAdmin, modifier = Modifier.fillMaxWidth()) {
-            Text("Abrir administración avanzada")
-        }
         StatusCard(
             title = "Revisión al abrir la app",
             detail = "Compara las aplicaciones con la última revisión y registra las nuevas en el historial.",
@@ -119,7 +101,7 @@ fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit, onOpenAd
         SectionTitle("Quién puede iniciar instalaciones")
         Text(
             "Estas aplicaciones declaran el permiso para instalar otras apps (navegadores, mensajería, gestores de archivos). " +
-                "Quitarles el permiso en Ajustes es la mejor medida disponible sin Device Owner.",
+                "Quitarles el permiso en Ajustes es la mejor medida disponible contra los APK descargados.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

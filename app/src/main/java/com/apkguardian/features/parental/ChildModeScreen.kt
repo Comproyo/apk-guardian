@@ -178,7 +178,7 @@ fun ChildModeScreen(auth: AuthRepository, onBack: () -> Unit, onCreatePin: () ->
                             listOf(
                                 "Solo se ven las apps permitidas; el botón «Padres» exige tu PIN.",
                                 "No bloquea Ajustes desde el panel de notificaciones, ni impide instalar apps.",
-                                "Combínalo con la opción 2 de Administración avanzada, o con Device Owner para un bloqueo real.",
+                                "Combínalo con la protección contra desinstalación y con la aprobación de apps nuevas.",
                                 "No usa accesibilidad ni se dibuja sobre otras apps.",
                             )
                         )
