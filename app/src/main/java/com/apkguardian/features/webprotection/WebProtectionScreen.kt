@@ -3,6 +3,7 @@ package com.apkguardian.features.webprotection
 import android.app.Activity
 import android.content.Intent
 import android.net.VpnService
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +64,8 @@ fun WebProtectionScreen(auth: AuthRepository, onBack: () -> Unit, onCreatePin: (
     val userBlocked by store.userBlocked.collectAsState(initial = emptySet())
     val userAllowed by store.userAllowed.collectAsState(initial = emptySet())
     val enabledSources by store.enabledSources.collectAsState(initial = emptySet())
+    val lastRestore by store.lastRestore.collectAsState(initial = null)
+    val alwaysOn by WebProtectionState.alwaysOn.collectAsState()
     val formatter = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
 
     var message by remember { mutableStateOf<String?>(null) }
@@ -183,6 +186,38 @@ fun WebProtectionScreen(auth: AuthRepository, onBack: () -> Unit, onCreatePin: (
         }
         if (message != null) {
             Text(message.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+
+        SectionTitle("Después de reiniciar")
+        GuardianCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    lastRestore?.let { "Último intento (${formatter.format(Date(it.timeMillis))}): protección web ${it.message}" }
+                        ?: "Todavía no hay un reinicio registrado con esta versión. Tras el próximo, aquí verás qué pasó.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    if (alwaysOn) "«VPN siempre activada»: SÍ. Android la reinicia sola después de cada reinicio."
+                    else "«VPN siempre activada»: no verificada (se comprueba cuando la protección se enciende).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "La forma más fiable de que vuelva sola es «VPN siempre activada»: Ajustes de VPN > APK Guardian > engranaje > «VPN siempre activada». No actives «Bloquear conexiones sin VPN».",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                        } catch (e: Exception) {
+                            message = "Este teléfono no ofrece esa pantalla. Búscala en Ajustes > Conexiones > Más ajustes de conexión > VPN."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Abrir ajustes de VPN") }
+            }
         }
 
         SectionTitle("Esta sesión")

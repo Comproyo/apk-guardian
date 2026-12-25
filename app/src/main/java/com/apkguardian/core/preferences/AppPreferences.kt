@@ -26,6 +26,7 @@ class AppPreferences(context: Context) {
         val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
         val NOTIFY_NEW_APPS = booleanPreferencesKey("notify_new_apps")
         val LOCK_TIMEOUT = longPreferencesKey("lock_timeout_ms")
+        val REALTIME_WATCH = booleanPreferencesKey("realtime_watch")
     }
 
     private val safeData = store.data.catch { e ->
@@ -50,6 +51,13 @@ class AppPreferences(context: Context) {
 
     /** Tiempo fuera de la app tras el cual se vuelve a pedir el PIN (0 = al instante). */
     val lockTimeoutMs: Flow<Long> = safeData.map { it[Keys.LOCK_TIMEOUT] ?: 30_000L }
+
+    /** Servicio de vigilancia en tiempo real (notificación fija). Apagado por defecto. */
+    val realtimeWatch: Flow<Boolean> = safeData.map { it[Keys.REALTIME_WATCH] ?: false }
+
+    suspend fun setRealtimeWatch(value: Boolean) {
+        store.edit { it[Keys.REALTIME_WATCH] = value }
+    }
 
     suspend fun setNotifyNewApps(value: Boolean) {
         store.edit { it[Keys.NOTIFY_NEW_APPS] = value }

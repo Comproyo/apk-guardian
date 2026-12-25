@@ -31,6 +31,7 @@ import com.apkguardian.core.apps.AppScanner
 import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.compatibility.SystemChecks
 import com.apkguardian.core.events.SecurityEventLog
+import com.apkguardian.core.realtime.RealtimeWatcher
 import com.apkguardian.ui.components.BulletList
 import com.apkguardian.ui.components.DetailScaffold
 import com.apkguardian.ui.components.GuardianCard
@@ -52,6 +53,7 @@ fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val log = remember { SecurityEventLog(context) }
     val lastRealtime: Long? by log.lastRealtime.collectAsState(initial = null)
+    val watcherActive by RealtimeWatcher.active.collectAsState()
     var entries by remember { mutableStateOf<List<AppEntry>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -76,9 +78,13 @@ fun InstallationScreen(onBack: () -> Unit, onOpenApp: (String) -> Unit) {
         )
         StatusCard(
             title = "Aviso en tiempo real",
-            detail = lastRealtime?.let { "Verificado: el sistema avisó por última vez el ${formatter.format(Date(it))}." }
-                ?: "Aún no se recibió ningún aviso del sistema. Instala o elimina una app para comprobarlo. Algunos fabricantes no lo entregan con la app cerrada.",
-            status = if (lastRealtime != null) ProtectionStatus.ACTIVADA else ProtectionStatus.NO_VERIFICADA,
+            detail = if (watcherActive) {
+                "Activo: te avisa al instante de cada instalación." +
+                    (lastRealtime?.let { " Último aviso recibido: ${formatter.format(Date(it))}." } ?: "")
+            } else {
+                "Apagado. Android no entrega este aviso a una app dormida. Actívalo en Segundo plano y batería, o enciende la protección web."
+            },
+            status = if (watcherActive) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
         )
 
         Button(

@@ -3,7 +3,6 @@ package com.apkguardian.receivers
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.net.VpnService
 import com.apkguardian.core.apps.AppMonitor
 import com.apkguardian.core.background.BackgroundScheduler
 import com.apkguardian.core.events.Importance
@@ -11,7 +10,9 @@ import com.apkguardian.core.events.SecurityEvent
 import com.apkguardian.core.events.SecurityEventLog
 import com.apkguardian.core.events.SecurityEventType
 import com.apkguardian.core.preferences.AppPreferences
-import com.apkguardian.core.web.WebProtectionService
+import com.apkguardian.core.realtime.RealtimeController
+import com.apkguardian.core.web.RestoreDecision
+import com.apkguardian.core.web.WebProtectionRestorer
 import com.apkguardian.core.web.WebProtectionStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,8 +20,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Tras reiniciar el teléfono o actualizar la app: reprograma la revisión, reactiva la protección web si
- * estaba encendida y deja constancia en el historial.
+ * Tras reiniciar el teléfono o actualizar la app: reprograma la revisión, reactiva la vigilancia y la protección web
+ * si estaban encendidas, y deja en el historial QUÉ pasó con cada una (para saber el motivo si algo no vuelve).
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -31,29 +32,30 @@ class BootReceiver : BroadcastReceiver() {
         val appContext = context.applicationContext
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                if (AppPreferences(appContext).periodicEnabled.first()) {
-                    BackgroundScheduler.schedule(appContext)
+                val prefs = AppPreferences(appContext)
+                if (prefs.periodicEnabled.first()) BackgroundScheduler.schedule(appContext)
+
+                var watchNote = "apagada"
+                if (prefs.realtimeWatch.first()) {
+                    watchNote = if (RealtimeController.start(appContext)) "reactivada" else "Android no permitió iniciarla (se reintenta al abrir la app)"
                 }
 
-                // La VPN solo se reactiva si Android ya tiene el permiso concedido (no se muestra ninguna ventana).
-                if (WebProtectionStore(appContext).wantsOn.first() && VpnService.prepare(appContext) == null) {
-                    try {
-                        appContext.startService(Intent(appContext, WebProtectionService::class.java))
-                    } catch (e: Exception) {
-                        // Android no permitió iniciarla ahora; se podrá encender desde la app.
-                    }
+                val result = WebProtectionRestorer.restore(appContext)
+                if (result.decision != RestoreDecision.NO_PEDIDA) {
+                    WebProtectionStore(appContext).recordRestore(System.currentTimeMillis(), result.message)
                 }
 
-                if (action == Intent.ACTION_BOOT_COMPLETED) {
-                    SecurityEventLog(appContext).append(
-                        listOf(
-                            SecurityEvent(
-                                System.currentTimeMillis(), SecurityEventType.REINICIO, "", "",
-                                "El teléfono se reinició y APK Guardian recuperó sus tareas.", Importance.INFO, false,
-                            )
+                val reason = if (action == Intent.ACTION_BOOT_COMPLETED) "El teléfono se reinició" else "APK Guardian se actualizó"
+                SecurityEventLog(appContext).append(
+                    listOf(
+                        SecurityEvent(
+                            System.currentTimeMillis(), SecurityEventType.REINICIO, "", "",
+                            "$reason. Protección web: ${result.message} Vigilancia en tiempo real: $watchNote.",
+                            if (result.decision == RestoreDecision.NO_PEDIDA || result.started) Importance.INFO else Importance.ATENCION,
+                            false,
                         )
                     )
-                }
+                )
                 AppMonitor.sync(appContext, realtime = false)
             } catch (e: Exception) {
                 // Se recupera todo al abrir la app.

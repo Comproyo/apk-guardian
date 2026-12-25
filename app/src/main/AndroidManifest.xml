@@ -23,6 +23,12 @@
         POST_NOTIFICATIONS: avisos de seguridad. Solo se pide si los activas, y Android muestra su ventana.
     -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!--
+        FOREGROUND_SERVICE y FOREGROUND_SERVICE_SPECIAL_USE: solo para el servicio OPCIONAL de vigilancia en tiempo real
+        (apagado por defecto). Android obliga a que muestre una notificación fija y silenciosa.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -65,6 +71,16 @@
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
+        </service>
+
+        <!-- Servicio opcional que mantiene vivo el receptor de instalaciones para avisar al instante. -->
+        <service
+            android:name=".core.realtime.RealtimeWatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Vigilar la instalación de aplicaciones en tiempo real (control parental local)" />
         </service>
 
         <!-- Recupera las tareas después de reiniciar el teléfono o de actualizar la app. -->

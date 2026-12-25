@@ -72,9 +72,9 @@ fun buildProtectionItems(
         ),
         ProtectionItem(
             title = "Supervisión de instalaciones",
-            detail = "Se revisa al abrir la app. Aviso en tiempo real: " +
-                if (realtimeVerified) "verificado." else "sin verificar todavía.",
-            status = if (realtimeVerified) ProtectionStatus.ACTIVADA else ProtectionStatus.NO_VERIFICADA,
+            detail = if (realtimeVerified) "Se revisa al abrir la app, cada hora y al instante de cada instalación."
+            else "Se revisa al abrir la app y cada hora. Para avisos al instante, actívalos en Segundo plano y batería.",
+            status = if (realtimeVerified) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA,
             route = Routes.INSTALL_BLOCK,
         ),
         ProtectionItem(

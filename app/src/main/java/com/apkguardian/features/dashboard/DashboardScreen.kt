@@ -47,6 +47,7 @@ import com.apkguardian.core.admin.DevicePolicyController
 import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.compatibility.StatusGroup
 import com.apkguardian.core.events.SecurityEventLog
+import com.apkguardian.core.realtime.RealtimeWatcher
 import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.core.security.AuthState
@@ -66,7 +67,7 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
     val authState by auth.state.collectAsState(initial = AuthState())
     val toggle = rememberRequirePinToggle(auth, authState, onNeedCreatePin = { onOpen(Routes.PIN_CREATE) })
     val log = remember { SecurityEventLog(context) }
-    val lastRealtime: Long? by log.lastRealtime.collectAsState(initial = null)
+    val realtimeActive by RealtimeWatcher.active.collectAsState()
     val dp = remember { DevicePolicyController(context) }
     var refresh by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -82,7 +83,7 @@ fun DashboardScreen(auth: AuthRepository, onOpen: (String) -> Unit) {
     var pending by remember { mutableIntStateOf(0) }
     LaunchedEffect(refresh) { pending = ApprovalRepository.pending(context).size }
     val items = buildProtectionItems(
-        context, authState, lastRealtime != null, refresh, toggle, adminToggles,
+        context, authState, realtimeActive, refresh, toggle, adminToggles,
         BackgroundInfo(periodicEnabled, lastBackground), pending,
     )
     val main = items

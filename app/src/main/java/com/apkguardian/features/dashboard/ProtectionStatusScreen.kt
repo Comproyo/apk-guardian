@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.events.SecurityEventLog
+import com.apkguardian.core.realtime.RealtimeWatcher
 import com.apkguardian.features.approval.ApprovalRepository
 import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.core.security.AuthRepository
@@ -35,13 +36,13 @@ fun ProtectionStatusScreen(auth: AuthRepository, onBack: () -> Unit, onOpen: (St
     val context = LocalContext.current
     val authState by auth.state.collectAsState(initial = AuthState())
     val log = remember { SecurityEventLog(context) }
-    val lastRealtime: Long? by log.lastRealtime.collectAsState(initial = null)
+    val realtimeActive by RealtimeWatcher.active.collectAsState()
     val lastBackground: Long? by log.lastBackgroundRun.collectAsState(initial = null)
     val periodicEnabled by remember { AppPreferences(context) }.periodicEnabled.collectAsState(initial = true)
     var pending by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { pending = ApprovalRepository.pending(context).size }
     val items = buildProtectionItems(
-        context, authState, lastRealtime != null, 0, {}, null,
+        context, authState, realtimeActive, 0, {}, null,
         BackgroundInfo(periodicEnabled, lastBackground), pending,
     )
 

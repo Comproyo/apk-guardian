@@ -18,6 +18,7 @@ Se usa versionado semántico `mayor.menor.parche`:
 | 0.9.0 | Etapa 9 (preparada, sin finalizar): firma permanente y publicación de versiones |
 | 0.9.1 | Mejoras tras las pruebas: PIN, aprobación de apps nuevas, anuncios y panel |
 | 0.10.0 | Se retira Device Owner: la app conserva solo lo que funciona en cualquier teléfono |
+| 0.10.1 | Aviso en tiempo real activable y recuperación de la protección web tras reiniciar |
 
 `versionCode` aumenta en 1 con cada versión. El historial detallado está en `CHANGELOG.md`.
 

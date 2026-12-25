@@ -8,6 +8,21 @@
 - **Tras reiniciar o actualizar la app:** se reprograma la revisión y se reactiva la protección web si estaba encendida.
 - **Protección web:** es una VPN local; Android la mantiene mientras esté activa. Para máxima persistencia usa «VPN siempre activada».
 
+## Aviso en tiempo real
+Android 8 o superior no entrega «app instalada» a un receptor declarado en el manifiesto cuando la app está dormida.
+Para recibirlo al instante hace falta un proceso vivo con un receptor registrado. APK Guardian lo hace de tres formas:
+- Con la app abierta.
+- Mientras la protección web (VPN) está encendida: Android mantiene vivo ese proceso.
+- Con el servicio opcional «Vigilar instalaciones al instante» (Segundo plano y batería): notificación fija y silenciosa, apagado por defecto.
+
+Sin ninguna de las tres, las instalaciones se detectan igualmente al abrir la app y en la revisión horaria.
+
+## Protección web después de reiniciar
+Se reactiva por varios caminos: al terminar el arranque, en la revisión horaria y al abrir la app. Cada intento comprueba si la VPN
+llegó a encenderse y deja el resultado en el Historial («Teléfono reiniciado») y en la pantalla de Protección web.
+La opción más fiable es «VPN siempre activada» en los ajustes de VPN de Android: el propio sistema la reinicia.
+Algunos fabricantes impiden que una app arranque sola tras reiniciar; la guía de batería lo cubre.
+
 ## Limitaciones de Android
 - **Doze y ahorro de batería:** con el teléfono quieto o el ahorro activo, Android agrupa y retrasa las tareas; la revisión puede tardar horas.
 - **Intervalo mínimo:** 15 minutos para tareas periódicas. Aquí se usa 1 hora.

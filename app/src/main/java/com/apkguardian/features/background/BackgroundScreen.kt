@@ -35,7 +35,10 @@ import com.apkguardian.core.background.BackgroundScheduler
 import com.apkguardian.core.background.BackgroundStatus
 import com.apkguardian.core.background.BatteryGuide
 import com.apkguardian.core.background.Notifier
+import com.apkguardian.core.compatibility.ProtectionStatus
 import com.apkguardian.core.compatibility.SystemChecks
+import com.apkguardian.core.realtime.RealtimeController
+import com.apkguardian.core.realtime.RealtimeWatcher
 import com.apkguardian.core.events.SecurityEventLog
 import com.apkguardian.core.preferences.AppPreferences
 import com.apkguardian.ui.components.BulletList
@@ -54,6 +57,8 @@ fun BackgroundScreen(onBack: () -> Unit) {
     val prefs = remember { AppPreferences(context) }
     val log = remember { SecurityEventLog(context) }
     val periodic by prefs.periodicEnabled.collectAsState(initial = true)
+    val realtimeWatch by prefs.realtimeWatch.collectAsState(initial = false)
+    val realtimeActive by RealtimeWatcher.active.collectAsState()
     val notifyNew by prefs.notifyNewApps.collectAsState(initial = false)
     val notificationsOn by prefs.notificationsEnabled.collectAsState(initial = false)
     val lastRun: Long? by log.lastBackgroundRun.collectAsState(initial = null)
@@ -186,6 +191,40 @@ fun BackgroundScreen(onBack: () -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Enviar aviso de prueba") }
+            }
+        }
+
+        SectionTitle("Aviso en tiempo real")
+        GuardianCard {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Vigilar instalaciones al instante", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Android no entrega el aviso de «app instalada» a una app dormida. Para recibirlo al instante, APK Guardian mantiene un servicio ligero con una notificación fija y silenciosa.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = realtimeWatch,
+                        onCheckedChange = { on ->
+                            scope.launch { prefs.setRealtimeWatch(on) }
+                            if (on) {
+                                if (!RealtimeController.start(context)) message = "Android no permitió iniciarlo ahora. Inténtalo con la app abierta."
+                            } else {
+                                RealtimeController.stop(context)
+                            }
+                        },
+                    )
+                }
+                StatusBadge(if (realtimeActive) ProtectionStatus.ACTIVADA else ProtectionStatus.DESACTIVADA)
+                Text(
+                    if (realtimeActive) "Activo ahora mismo: cada instalación se detecta al instante."
+                    else "Apagado. Mientras la protección web esté encendida o la app esté abierta, también se escucha en vivo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 

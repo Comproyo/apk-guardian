@@ -11,6 +11,7 @@ import com.apkguardian.core.events.Importance
 import com.apkguardian.core.events.SecurityEvent
 import com.apkguardian.core.events.SecurityEventLog
 import com.apkguardian.core.events.SecurityEventType
+import com.apkguardian.core.realtime.RealtimeWatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,6 +61,7 @@ class WebProtectionService : VpnService() {
         }
         if (!running) {
             running = true
+            RealtimeWatcher.start(applicationContext, "vpn")
             executor = Executors.newFixedThreadPool(4)
             worker = Thread({ runLoop() }, "apkguardian-dns").also { it.start() }
         }
@@ -80,6 +82,8 @@ class WebProtectionService : VpnService() {
     private fun shutdown() {
         running = false
         WebProtectionState.setRunning(false)
+        WebProtectionState.setAlwaysOn(false)
+        RealtimeWatcher.stop(applicationContext, "vpn")
         try { tunnel?.close() } catch (e: IOException) { }
         tunnel = null
         executor?.shutdownNow()
@@ -137,6 +141,7 @@ class WebProtectionService : VpnService() {
             }
             tunnel = descriptor
             WebProtectionState.setRunning(true)
+            WebProtectionState.setAlwaysOn(isAlwaysOn)
 
             val input = FileInputStream(descriptor.fileDescriptor)
             val output = FileOutputStream(descriptor.fileDescriptor)

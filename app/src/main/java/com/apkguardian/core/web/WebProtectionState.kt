@@ -15,8 +15,17 @@ object WebProtectionState {
     private val _recent = MutableStateFlow<List<String>>(emptyList())
     val recent: StateFlow<List<String>> = _recent
 
+    private val _alwaysOn = MutableStateFlow(false)
+
+    /** true si Android la mantiene como «VPN siempre activada» (se lee al encenderse). */
+    val alwaysOn: StateFlow<Boolean> = _alwaysOn
+
     fun setRunning(value: Boolean) {
         _running.value = value
+    }
+
+    fun setAlwaysOn(value: Boolean) {
+        _alwaysOn.value = value
     }
 
     fun recordBlocked(domain: String) {

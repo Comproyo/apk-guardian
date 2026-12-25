@@ -20,6 +20,11 @@ import com.apkguardian.core.apps.AppMonitor
 import com.apkguardian.core.background.BackgroundScheduler
 import com.apkguardian.core.compatibility.SettingsMonitor
 import com.apkguardian.core.preferences.AppPreferences
+import com.apkguardian.core.realtime.RealtimeController
+import com.apkguardian.core.realtime.RealtimeWatcher
+import com.apkguardian.core.web.RestoreDecision
+import com.apkguardian.core.web.WebProtectionRestorer
+import com.apkguardian.core.web.WebProtectionStore
 import com.apkguardian.core.preferences.ThemeMode
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.core.security.AuthState
@@ -98,12 +103,14 @@ class MainActivity : ComponentActivity() {
             contentResolver.unregisterContentObserver(adbObserver)
         } catch (e: Exception) { }
         if (!isChangingConfigurations) SessionLock.markLeft()
+        RealtimeWatcher.stop(applicationContext, "app")
     }
 
     override fun onStart() {
         super.onStart()
         // Si estuvo fuera más del tiempo elegido, vuelve a pedir el PIN.
         SessionLock.lockIfExpired()
+        RealtimeWatcher.start(applicationContext, "app")
         try {
             contentResolver.registerContentObserver(
                 Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, adbObserver,
@@ -115,6 +122,16 @@ class MainActivity : ComponentActivity() {
                 AppMonitor.sync(applicationContext, realtime = false)
                 SettingsMonitor.check(applicationContext)
                 SettingsMonitor.checkAdmin(applicationContext)
+                // Con la app abierta, Android sí permite reactivar la VPN y el servicio de vigilancia.
+                val restore = WebProtectionRestorer.restore(applicationContext)
+                if (restore.decision == RestoreDecision.INTENTAR) {
+                    WebProtectionStore(applicationContext).recordRestore(
+                        System.currentTimeMillis(), "Al abrir la app: protección web ${restore.message}",
+                    )
+                }
+                if (prefs.realtimeWatch.first() && !RealtimeWatcher.active.value) {
+                    RealtimeController.start(applicationContext)
+                }
             } catch (e: Exception) {
                 // Si falla, se reintenta la próxima vez que se abra la app.
             }

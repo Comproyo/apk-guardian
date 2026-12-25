@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 private val Context.webStore by preferencesDataStore(name = "guardian_web")
+
+data class RestoreRecord(val timeMillis: Long, val message: String)
 
 data class SourceInfo(val updatedMillis: Long?, val count: Int?)
 
@@ -48,6 +51,20 @@ class WebProtectionStore(context: Context) {
 
     fun sourceInfo(id: String): Flow<SourceInfo> = data.map {
         SourceInfo(it[longPreferencesKey("updated_$id")], it[intPreferencesKey("count_$id")])
+    }
+
+    /** Resultado del último intento de reactivar la protección tras reiniciar o al abrir la app. */
+    val lastRestore: Flow<RestoreRecord?> = data.map {
+        val time = it[longPreferencesKey("restore_time")]
+        val message = it[stringPreferencesKey("restore_msg")]
+        if (time != null && message != null) RestoreRecord(time, message) else null
+    }
+
+    suspend fun recordRestore(timeMillis: Long, message: String) {
+        store.edit {
+            it[longPreferencesKey("restore_time")] = timeMillis
+            it[stringPreferencesKey("restore_msg")] = message
+        }
     }
 
     suspend fun snapshot(): WebSnapshot {

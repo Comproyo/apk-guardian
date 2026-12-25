@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## [0.10.1] - Aviso en tiempo real y recuperación tras reiniciar
+- **Aviso en tiempo real, ahora sí activable.** Desde Android 8, un receptor del manifiesto ya no recibe «app instalada»
+  con la app dormida, por eso nunca se verificaba. Ahora se escucha con un receptor en vivo mientras la app esté abierta,
+  mientras la protección web esté encendida, o con el nuevo servicio opcional «Vigilar instalaciones al instante»
+  (Segundo plano y batería), que muestra una notificación fija y silenciosa. El estado del Panel refleja si de verdad está escuchando.
+- **Protección web tras reiniciar:** la recuperación ahora se intenta por tres caminos (al reiniciar, en la revisión horaria y al abrir
+  la app) y comprueba si la VPN llegó a encenderse. El Historial y la pantalla de Protección web dicen qué ocurrió y por qué.
+- La pantalla de Protección web explica cómo activar «VPN siempre activada» (lo más fiable) y muestra si Android la reconoce.
+- Permisos nuevos, solo para el servicio opcional: FOREGROUND_SERVICE y FOREGROUND_SERVICE_SPECIAL_USE.
+- Pruebas unitarias de la decisión de recuperación.
+
 ## [0.10.0] - Se retira Device Owner
 - Se elimina todo lo relacionado con Device Owner: el asistente de activación, los bloqueos del sistema, los perfiles de
   protección, la salida de emergencia y su documentación. Ya no hay protecciones que dependan de él.

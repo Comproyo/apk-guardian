@@ -8,6 +8,7 @@
 - `ACCESS_NETWORK_STATE`: leer el servidor DNS de tu red para reenviarle las consultas.
 - VPN local (Android pide tu autorización): solo se activa si enciendes la protección web.
 - `RECEIVE_BOOT_COMPLETED`: reprogramar la revisión y reactivar la protección web tras reiniciar. No recoge datos.
+- `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_SPECIAL_USE`: solo para el servicio opcional de vigilancia en tiempo real, apagado por defecto. No recoge datos.
 - `POST_NOTIFICATIONS`: avisos de seguridad locales, solo si tú los activas.
 
 ## Protección web
