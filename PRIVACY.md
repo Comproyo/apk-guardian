@@ -23,7 +23,7 @@ La revisión periódica se hace dentro del teléfono, sin internet. Solo lee la 
 ## Datos guardados en el dispositivo
 - Preferencias, verificadores del PIN y del código de emergencia (nunca el PIN ni el código) y 50 eventos de acceso.
 - Copia de nombres de apps de usuario para detectar cambios, y hasta 1000 eventos de seguridad en una base de datos local.
-- Apps permitidas del Modo infantil y tus listas de dominios (negra y blanca).
+- Apps permitidas del Modo infantil, tus horarios de descanso, el nombre y teléfono de los padres (solo para el botón «Llamar») y tus listas de dominios.
 - Las listas descargadas (archivos de dominios).
 
 ## Copias de seguridad e informe de diagnóstico

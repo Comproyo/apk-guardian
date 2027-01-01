@@ -34,6 +34,8 @@ class WebProtectionStore(context: Context) {
     private val userBlockedKey = stringSetPreferencesKey("user_blocked")
     private val userAllowedKey = stringSetPreferencesKey("user_allowed")
     private val enabledSourcesKey = stringSetPreferencesKey("enabled_sources")
+    private val pauseUntilKey = longPreferencesKey("pause_until")
+    private val pauseAllowedKey = stringSetPreferencesKey("pause_allowed")
     private val wantsOnKey = booleanPreferencesKey("wants_on")
 
     private val data = store.data.catch { e ->
@@ -45,6 +47,12 @@ class WebProtectionStore(context: Context) {
     val userBlocked: Flow<Set<String>> = data.map { it[userBlockedKey] ?: emptySet() }
     val userAllowed: Flow<Set<String>> = data.map { it[userAllowedKey] ?: emptySet() }
     val enabledSources: Flow<Set<String>> = data.map { it[enabledSourcesKey] ?: defaultSources() }
+
+    /** Hasta cuándo dura la pausa manual de internet (0 = no hay pausa). */
+    val pauseUntil: Flow<Long> = data.map { it[pauseUntilKey] ?: 0L }
+
+    /** Dominios que siguen funcionando mientras internet está en pausa. */
+    val pauseAllowed: Flow<Set<String>> = data.map { it[pauseAllowedKey] ?: emptySet() }
 
     /** Lo que el usuario dejó pedido (para recuperarlo después de reiniciar en la Etapa 7). */
     val wantsOn: Flow<Boolean> = data.map { it[wantsOnKey] ?: false }
@@ -109,6 +117,18 @@ class WebProtectionStore(context: Context) {
             p[longPreferencesKey("updated_$id")] = System.currentTimeMillis()
             p[intPreferencesKey("count_$id")] = count
         }
+    }
+
+    suspend fun setPauseUntil(millis: Long) {
+        store.edit { it[pauseUntilKey] = millis }
+    }
+
+    suspend fun addPauseAllowed(domain: String) {
+        store.edit { p -> p[pauseAllowedKey] = (p[pauseAllowedKey] ?: emptySet()) + domain }
+    }
+
+    suspend fun removePauseAllowed(domain: String) {
+        store.edit { p -> p[pauseAllowedKey] = (p[pauseAllowedKey] ?: emptySet()) - domain }
     }
 
     suspend fun setWantsOn(value: Boolean) {

@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## [0.11.0] - Horarios, pausa de internet y botón de llamada
+- **Horarios de descanso** en el Modo infantil: por días y horas (también los que cruzan la medianoche, como 22:00 a 06:00).
+  Durante el horario la pantalla infantil no muestra aplicaciones y muestra «Hora de descanso».
+- **Pausa de internet**, manual (30 min, 1 h o 2 h) o dentro de un horario. Usa la protección web: bloquea todos los
+  dominios salvo los que permitas durante la pausa. Reanudar pide el PIN.
+- **Botón «Llamar»** con el nombre y el teléfono de los padres, siempre visible en la pantalla infantil. Abre el marcador;
+  no necesita permisos y no llama sin que se toque llamar.
+- La pantalla de Protección web muestra si internet está en pausa y permite elegir los dominios permitidos durante la pausa.
+- Las copias de seguridad todavía no incluyen los horarios ni el contacto.
+- Pruebas unitarias de horarios (incluida la medianoche), pausa, guardado de horarios y teléfonos.
+
 ## [0.10.1] - Aviso en tiempo real y recuperación tras reiniciar
 - **Aviso en tiempo real, ahora sí activable.** Desde Android 8, un receptor del manifiesto ya no recibe «app instalada»
   con la app dormida, por eso nunca se verificaba. Ahora se escucha con un receptor en vivo mientras la app esté abierta,

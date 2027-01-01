@@ -235,6 +235,7 @@ fun AppNavigation(prefs: AppPreferences, auth: AuthRepository, startDestination:
                     auth = auth,
                     onBack = { navController.popBackStack() },
                     onCreatePin = { navController.navigate(Routes.PIN_CREATE) },
+                    onOpenWeb = { navController.navigate(Routes.WEB) },
                 )
             }
             composable(Routes.WEB) {

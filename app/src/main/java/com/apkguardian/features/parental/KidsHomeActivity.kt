@@ -2,6 +2,7 @@ package com.apkguardian.features.parental
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -11,6 +12,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.apkguardian.MainActivity
 import com.apkguardian.core.preferences.ThemeMode
+import com.apkguardian.core.schedule.TimeOfDay
 import com.apkguardian.core.security.AuthRepository
 import com.apkguardian.core.security.AuthState
 import com.apkguardian.core.security.SessionLock
@@ -84,6 +89,9 @@ private fun KidsHomeScreen(auth: AuthRepository, store: ChildModeStore) {
     val authState by auth.state.collectAsState(initial = AuthState())
     var apps by remember { mutableStateOf<List<LaunchableApp>>(emptyList()) }
     var askPin by remember { mutableStateOf(false) }
+    val clock = rememberChildClock()
+    val contactName by store.parentName.collectAsState(initial = "")
+    val contactPhone by store.parentPhone.collectAsState(initial = "")
 
     LaunchedEffect(allowed) {
         apps = withContext(Dispatchers.Default) {
@@ -117,25 +125,68 @@ private fun KidsHomeScreen(auth: AuthRepository, store: ChildModeStore) {
             Text("Mis aplicaciones", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             TextButton(onClick = { if (authState.hasPin) askPin = true else openParents() }) { Text("Padres") }
         }
-        if (apps.isEmpty()) {
-            GuardianCard {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Todavía no hay aplicaciones", style = MaterialTheme.typography.titleMedium)
+        if (clock.pause.active) {
+            GuardianCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "Un adulto puede elegirlas con el botón «Padres».",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        "Internet en pausa",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Text(
+                        describePause(clock.pause),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
             }
-        } else {
-            LazyVerticalGrid(
+        }
+        val rest = clock.rest
+        when {
+            rest != null -> GuardianCard(modifier = Modifier.weight(1f)) {
+                Column(
+                    Modifier.fillMaxSize().padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("Hora de descanso", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Las aplicaciones vuelven a las ${TimeOfDay.format(rest.endMinute)}.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            apps.isEmpty() -> {
+                GuardianCard {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Todavía no hay aplicaciones", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Un adulto puede elegirlas con el botón «Padres».",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+            }
+            else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(92.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f),
             ) {
                 items(apps, key = { it.packageName }) { app -> AppTile(app) }
+            }
+        }
+        if (contactPhone.isNotBlank()) {
+            Button(
+                onClick = { dial(context, contactPhone) },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) {
+                Text("Llamar a ${contactName.ifBlank { "mamá o papá" }}")
             }
         }
     }
@@ -182,5 +233,14 @@ private fun launch(context: Context, packageName: String) {
         context.startActivity(intent)
     } catch (e: Exception) {
         // La app ya no se puede abrir.
+    }
+}
+
+/** Abre el marcador con el número escrito. No hace la llamada: hay que tocar «llamar». */
+private fun dial(context: Context, phone: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(phone))))
+    } catch (e: Exception) {
+        // Este teléfono no tiene marcador disponible.
     }
 }

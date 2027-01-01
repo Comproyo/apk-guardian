@@ -43,6 +43,8 @@ import com.apkguardian.core.web.WebProtectionService
 import com.apkguardian.core.web.WebProtectionState
 import com.apkguardian.core.web.WebProtectionStore
 import com.apkguardian.features.authentication.PinVerifyDialog
+import com.apkguardian.features.parental.describePause
+import com.apkguardian.features.parental.rememberChildClock
 import com.apkguardian.ui.components.BulletList
 import com.apkguardian.ui.components.DetailScaffold
 import com.apkguardian.ui.components.GuardianCard
@@ -64,6 +66,8 @@ fun WebProtectionScreen(auth: AuthRepository, onBack: () -> Unit, onCreatePin: (
     val userBlocked by store.userBlocked.collectAsState(initial = emptySet())
     val userAllowed by store.userAllowed.collectAsState(initial = emptySet())
     val enabledSources by store.enabledSources.collectAsState(initial = emptySet())
+    val pauseAllowed by store.pauseAllowed.collectAsState(initial = emptySet())
+    val clock = rememberChildClock()
     val lastRestore by store.lastRestore.collectAsState(initial = null)
     val alwaysOn by WebProtectionState.alwaysOn.collectAsState()
     val formatter = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
@@ -134,6 +138,20 @@ fun WebProtectionScreen(auth: AuthRepository, onBack: () -> Unit, onCreatePin: (
         return true
     }
 
+    fun addPauseDomain(raw: String): Boolean {
+        val domain = ListParser.cleanInput(raw)
+        if (!ListParser.isValidDomain(domain)) {
+            message = "«$raw» no es un dominio válido. Ejemplo: whatsapp.net"
+            return false
+        }
+        scope.launch {
+            store.addPauseAllowed(domain)
+            reloadLists()
+            message = "$domain seguirá funcionando durante la pausa de internet."
+        }
+        return true
+    }
+
     fun removeDomain(blocked: Boolean, domain: String) {
         scope.launch {
             store.removeUserDomain(blocked, domain)
@@ -186,6 +204,19 @@ fun WebProtectionScreen(auth: AuthRepository, onBack: () -> Unit, onCreatePin: (
         }
         if (message != null) {
             Text(message.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+
+        if (clock.pause.active) {
+            GuardianCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Internet en pausa", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(
+                        describePause(clock.pause) + " La pausa y los horarios se configuran en el Modo infantil.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            }
         }
 
         SectionTitle("Después de reiniciar")
@@ -294,6 +325,18 @@ fun WebProtectionScreen(auth: AuthRepository, onBack: () -> Unit, onCreatePin: (
             items = userAllowed,
             onAdd = { addDomain(false, it) },
             onRemove = { removeDomain(false, it) },
+        )
+        DomainListEditor(
+            title = "Permitidos durante la pausa de internet",
+            description = "Con internet en pausa se bloquea todo salvo estos dominios (por ejemplo, el de una app de mensajes para llamar a tus padres).",
+            items = pauseAllowed,
+            onAdd = { addPauseDomain(it) },
+            onRemove = { domain ->
+                scope.launch {
+                    store.removePauseAllowed(domain)
+                    reloadLists()
+                }
+            },
         )
 
         SectionTitle("Cómo funciona y límites")

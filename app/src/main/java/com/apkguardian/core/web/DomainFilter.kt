@@ -13,6 +13,12 @@ class DomainFilter(private val blocked: Set<String>, private val allowed: Set<St
         return matches(blocked, name)
     }
 
+    /** ¿Está el dominio (o uno de sus padres) en la lista permitida? Se usa en la pausa de internet. */
+    fun inAllowed(domain: String): Boolean {
+        val name = normalize(domain)
+        return name.isNotEmpty() && matches(allowed, name)
+    }
+
     private fun matches(set: Set<String>, domain: String): Boolean {
         if (set.isEmpty()) return false
         var current = domain

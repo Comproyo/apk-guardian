@@ -12,15 +12,20 @@ import com.apkguardian.core.events.SecurityEvent
 import com.apkguardian.core.events.SecurityEventLog
 import com.apkguardian.core.events.SecurityEventType
 import com.apkguardian.core.realtime.RealtimeWatcher
+import com.apkguardian.core.schedule.PauseLogic
+import com.apkguardian.core.schedule.Schedule
+import com.apkguardian.features.parental.ChildModeStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.DatagramPacket
+import java.time.LocalDateTime
 import java.net.DatagramSocket
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -53,10 +58,13 @@ class WebProtectionService : VpnService() {
 
     @Volatile private var running = false
     @Volatile private var filter = DomainFilter(emptySet(), emptySet())
+    @Volatile private var pauseUntil = 0L
+    @Volatile private var pauseSchedules: List<Schedule> = emptyList()
+    @Volatile private var pauseAllow = DomainFilter(emptySet(), emptySet())
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_RELOAD) {
-            if (running) Thread { filter = loadFilter() }.start()
+            if (running) Thread { filter = loadFilter(); loadPause() }.start()
             return START_STICKY
         }
         if (!running) {
@@ -88,6 +96,24 @@ class WebProtectionService : VpnService() {
         tunnel = null
         executor?.shutdownNow()
         executor = null
+    }
+
+    /** Pausa manual, dominios permitidos en la pausa y horarios con pausa de internet. */
+    private fun loadPause() {
+        val web = WebProtectionStore(applicationContext)
+        val child = ChildModeStore(applicationContext)
+        runBlocking {
+            pauseUntil = web.pauseUntil.first()
+            pauseAllow = DomainFilter(emptySet(), web.pauseAllowed.first())
+            pauseSchedules = child.schedules.first().filter { it.enabled && it.pauseInternet }
+        }
+    }
+
+    private fun isPaused(): Boolean {
+        val now = LocalDateTime.now()
+        return PauseLogic.isPaused(
+            System.currentTimeMillis(), pauseUntil, pauseSchedules, now.dayOfWeek.value, now.hour * 60 + now.minute,
+        )
     }
 
     private fun loadFilter(): DomainFilter {
@@ -133,6 +159,7 @@ class WebProtectionService : VpnService() {
         try {
             val upstream = findUpstream()
             filter = loadFilter()
+            loadPause()
             val descriptor = establish()
             if (descriptor == null) {
                 shutdown()
@@ -165,6 +192,12 @@ class WebProtectionService : VpnService() {
         val udp = DnsPacket.parseUdp(packet, packet.size) ?: return
         if (udp.dstPort != 53) return
         val question = DnsPacket.parseQuestion(udp.payload, udp.payload.size)
+
+        // Con internet en pausa, todo se bloquea salvo los dominios permitidos para la pausa.
+        if (question != null && isPaused() && !pauseAllow.inAllowed(question.name)) {
+            reply(udp, DnsPacket.buildBlockedResponse(udp.payload, question), output)
+            return
+        }
 
         if (question != null && filter.isBlocked(question.name)) {
             WebProtectionState.recordBlocked(question.name)
